@@ -913,12 +913,12 @@ html[data-theme="dark"] .smart-input-shell:focus-within { outline-color: #74dfb9
 .smart-dock .send-btn.is-empty { opacity: .72; }
 
 /* Layout invariant: Smart Input is a viewport dock, never a grid column.
-   These rules also protect the home layout from stale cascade overrides. */
-html.home-route .home-layout {
+   Do not depend on home-route here: older shells do not always add it. */
+html .home-layout {
   grid-template-columns: minmax(0, 1fr) !important;
   grid-template-areas: "hero" "stats" "due" "recent" !important;
 }
-html.home-route #smart-card.smart-dock {
+html #smart-card.smart-dock {
   position: fixed !important;
   top: auto !important;
   bottom: calc(var(--nav-height) + 32px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
@@ -930,10 +930,10 @@ html.home-route #smart-card.smart-dock {
   transform: none !important;
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  html.home-route #smart-card.smart-dock { left: 24px !important; right: 24px !important; }
+  html #smart-card.smart-dock { left: 24px !important; right: 24px !important; }
 }
 @media (min-width: 1024px) {
-  html.home-route #smart-card.smart-dock {
+  html #smart-card.smart-dock {
     left: calc(var(--sidebar-w) + 24px) !important;
     right: 24px !important;
     bottom: 24px !important;
@@ -941,13 +941,28 @@ html.home-route #smart-card.smart-dock {
   }
 }
 @media (max-width: 380px) {
-  html.home-route #smart-card.smart-dock { left: 12px !important; right: 12px !important; }
+  html #smart-card.smart-dock { left: 12px !important; right: 12px !important; }
 }
-html.home-route.keyboard-open #smart-card.smart-dock {
+html.keyboard-open #smart-card.smart-dock {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
 }
 @media (min-width: 1024px) {
-  html.home-route.keyboard-open #smart-card.smart-dock {
+  html.keyboard-open #smart-card.smart-dock {
     bottom: calc(24px + var(--vv-bottom-inset, 0px)) !important;
   }
 }
+
+/* Older cached shells used a static home card. Neutralize only that legacy
+   markup; the current dock never contains these elements. */
+html #smart-card.home-smart-card {
+  padding: 0 !important;
+  gap: 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html #smart-card.home-smart-card > .smart-head,
+html #smart-card.home-smart-card > .smart-examples,
+html #smart-card.home-smart-card > .smart-foot { display: none !important; }
