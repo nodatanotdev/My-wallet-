@@ -1589,7 +1589,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-22">
+  <link rel="stylesheet" href="./design.css?v=20261227-23">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1676,7 +1676,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./viewport.js"></script>
 <script src="./motion.js"></script>
-<script src="./selects.js?v=20261227-22"></script>
+<script src="./selects.js?v=20261227-23"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -5973,7 +5973,7 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const doRegister = () => {
-    navigator.serviceWorker.register('./service-worker.js?v=20261227-22', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=20261227-23', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch((err) => console.warn('Service worker gagal didaftarkan:', err));
   };

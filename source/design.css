@@ -913,12 +913,13 @@ html[data-theme="dark"] .smart-input-shell:focus-within { outline-color: #74dfb9
 .smart-dock .send-btn.is-empty { opacity: .72; }
 
 /* Layout invariant: Smart Input is a viewport dock, never a grid column.
-   Do not depend on home-route here: older shells do not always add it. */
+   Do not depend on home-route or the current class names here: cached PWA
+   shells can contain either the current dock or an older static home card. */
 html .home-layout {
   grid-template-columns: minmax(0, 1fr) !important;
   grid-template-areas: "hero" "stats" "due" "recent" !important;
 }
-html #smart-card.smart-dock {
+html :is(#smart-card.smart-dock, .home-page #smart-card.card.smart-card:not(.smart-dock)) {
   position: fixed !important;
   top: auto !important;
   bottom: calc(var(--nav-height) + 32px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
@@ -930,10 +931,10 @@ html #smart-card.smart-dock {
   transform: none !important;
 }
 @media (min-width: 640px) and (max-width: 1023px) {
-  html #smart-card.smart-dock { left: 24px !important; right: 24px !important; }
+  html :is(#smart-card.smart-dock, .home-page #smart-card.card.smart-card:not(.smart-dock)) { left: 24px !important; right: 24px !important; }
 }
 @media (min-width: 1024px) {
-  html #smart-card.smart-dock {
+  html :is(#smart-card.smart-dock, .home-page #smart-card.card.smart-card:not(.smart-dock)) {
     left: calc(var(--sidebar-w) + 24px) !important;
     right: 24px !important;
     bottom: 24px !important;
@@ -941,28 +942,97 @@ html #smart-card.smart-dock {
   }
 }
 @media (max-width: 380px) {
-  html #smart-card.smart-dock { left: 12px !important; right: 12px !important; }
+  html :is(#smart-card.smart-dock, .home-page #smart-card.card.smart-card:not(.smart-dock)) { left: 12px !important; right: 12px !important; }
 }
-html.keyboard-open #smart-card.smart-dock {
+html.keyboard-open :is(#smart-card.smart-dock, .home-page #smart-card.card.smart-card:not(.smart-dock)) {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
 }
 @media (min-width: 1024px) {
-  html.keyboard-open #smart-card.smart-dock {
+  html.keyboard-open :is(#smart-card.smart-dock, .home-page #smart-card.card.smart-card:not(.smart-dock)) {
     bottom: calc(24px + var(--vv-bottom-inset, 0px)) !important;
   }
 }
 
-/* Older cached shells used a static home card. Neutralize only that legacy
-   markup; the current dock never contains these elements. */
-html #smart-card.home-smart-card {
+/* Neutralize only the outer chrome of legacy static home cards. The editor
+   keeps its own Liquid Glass surface; the current dock has no such chrome. */
+html :is(#smart-card.home-smart-card, .home-page #smart-card.card.smart-card:not(.smart-dock)) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  min-height: 0 !important;
   padding: 0 !important;
   gap: 8px !important;
+  overflow: visible !important;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  pointer-events: none !important;
 }
-html #smart-card.home-smart-card > .smart-head,
-html #smart-card.home-smart-card > .smart-examples,
-html #smart-card.home-smart-card > .smart-foot { display: none !important; }
+html :is(#smart-card.home-smart-card, .home-page #smart-card.card.smart-card:not(.smart-dock)) > :is(.smart-head, .smart-examples, .smart-foot) { display: none !important; }
+
+html :is(#smart-card.home-smart-card, .home-page #smart-card.card.smart-card:not(.smart-dock)) > * { pointer-events: auto !important; }
+html .home-page #smart-card.card.smart-card:not(.smart-dock) {
+  z-index: 60 !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) > #smart-live-status:empty { display: none !important; }
+
+/* Older shells nest the editor in .smart-input-wrap/.smart-input-body.
+   Keep that cached markup usable with the same responsive glass geometry. */
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-wrap {
+  padding: 6px !important;
+  border-radius: 22px !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-body {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-field {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-actions {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-height: 60px !important;
+  height: 60px !important;
+  padding: 0 8px 8px !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-wrap textarea {
+  height: 96px !important;
+  min-height: 96px !important;
+  max-height: 150px !important;
+  resize: none !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-leading {
+  flex: 0 0 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+  margin: 12px 10px 0 2px !important;
+  background: transparent !important;
+}
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .mic-btn,
+html .home-page #smart-card.card.smart-card:not(.smart-dock) .send-btn {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+}
+@media (min-width: 1024px) {
+  html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-body { flex-wrap: nowrap !important; }
+  html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-field { flex: 1 1 auto !important; width: auto !important; }
+  html .home-page #smart-card.card.smart-card:not(.smart-dock) .smart-input-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 96px !important;
+    height: 96px !important;
+    padding: 8px !important;
+  }
+}
