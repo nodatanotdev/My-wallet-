@@ -449,9 +449,10 @@ html[data-theme="dark"] .toast-action { color: var(--primary-strong); }
 .welcome-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; color: var(--muted); }
 
 /* Layout areas */
-.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "due" "recent"; gap: 16px; align-items: start; }
+.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "smart" "due" "recent"; gap: 16px; align-items: start; }
 .area-hero { grid-area: hero; min-width: 0; }
 .area-stats { grid-area: stats; min-width: 0; }
+.area-smart { grid-area: smart; min-width: 0; }
 .area-due { grid-area: due; min-width: 0; }
 .area-recent { grid-area: recent; min-width: 0; }
 
@@ -1022,7 +1023,7 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   .page-container { padding: 30px 34px 44px; }
   .page-head { margin-top: 2px; margin-bottom: 24px; }
   .desktop-add { display: inline-flex; }
-  .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "due" "recent"; gap: 18px; }
+  .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "smart" "due" "recent"; gap: 18px; }
   .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .stat-value { font-size: 18px; }
   .balance-card { padding: 26px 28px 23px; min-height: 208px; border-radius: 30px; }
@@ -1036,7 +1037,7 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   .page-container { padding: 34px 40px 52px; }
   .home-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "hero" "stats" "due" "recent";
+    grid-template-areas: "hero" "stats" "smart" "due" "recent";
     gap: 18px;
     align-items: start;
   }
@@ -1589,7 +1590,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-23">
+  <link rel="stylesheet" href="./design.css?v=20261227-24">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1676,7 +1677,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./viewport.js"></script>
 <script src="./motion.js"></script>
-<script src="./selects.js?v=20261227-23"></script>
+<script src="./selects.js?v=20261227-24"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -3289,8 +3290,7 @@ function render() {
         <main class="${pageContainerClass()}" id="main-content">${currentPageHTML()}</main>
       </div>
     </div>
-    ${bottomNavHTML()}
-    ${state.page === 'home' ? smartCardHTML() : ''}`;
+    ${bottomNavHTML()}`;
   document.documentElement.classList.toggle('home-route', state.page === 'home');
   if (window.MyWalletSelects) window.MyWalletSelects.enhance(app);
   const bar = document.getElementById('mobile-topbar');
@@ -3598,6 +3598,9 @@ function smartFeedbackHTML() {
 function smartCardHTML() {
   const s = state.smart;
   const mode = smartMode(s.preview || s.livePreview);
+  const engine = effectiveEngineBadge();
+  const isAI = engine.provider !== 'local';
+  const examples = ['Beli nasi goreng 15rb', 'Gaji masuk 5jt', 'Si Budi pinjam 50rb besok', 'Saya pinjam 100rb dari Andi', 'Bayar utang Andi 100rb'];
   const hasText = !!s.text.trim();
   const expanded = hasText && s.text.includes('\n');
   const loading = s.loading;
@@ -3605,12 +3608,16 @@ function smartCardHTML() {
   const placeholder = smartPlaceholderText();
   const live = !s.preview ? smartLivePreviewHTML(s.livePreview) : '';
   const voice = listening ? `<div class="smart-voice-status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan transaksi, lalu tekan tombol berhenti.</span></div>` : '';
-  return `<section class="smart-dock ${listening ? 'is-listening' : ''}" id="smart-card" data-mode="${mode.type}" aria-label="Smart Input" aria-busy="${loading ? 'true' : 'false'}">
+  return `<section class="card smart-card smart-dock ${listening ? 'is-listening' : ''}" id="smart-card" data-mode="${mode.type}" aria-label="Smart Input" aria-busy="${loading ? 'true' : 'false'}">
+    <div class="card-head smart-head">
+      <div class="smart-title">
+        <span class="sparkle-badge">${icon('sparkles')}</span>
+        <div class="smart-title-text"><h2>Smart Input</h2><p>Ketik atau ucapkan, kami yang catat.</p></div>
+      </div>
+      <button class="pill-engine ${isAI ? 'is-ai' : ''}" data-action="nav" data-page="settings" title="Atur mesin Smart Input di Pengaturan"><span class="dot"></span><span>${esc(engine.label)}</span>${icon('chevron-right')}</button>
+    </div>
     ${smartQuickChipsHTML()}
-    <div id="smart-live-preview-slot" class="smart-live-slot">${live}</div>
-    <div class="smart-feedback" id="smart-feedback">${smartFeedbackHTML()}</div>
-    <div id="smart-live-status" class="smart-live-status-slot">${voice}</div>
-    <div class="smart-input-shell ${hasText ? 'has-text' : ''} ${expanded ? 'is-expanded' : ''}">
+    <div class="smart-input-wrap smart-input-shell ${hasText ? 'has-text' : ''} ${expanded ? 'is-expanded' : ''}">
       <span class="smart-mode-icon smart-input-leading mode-neutral" aria-hidden="true">${icon('pencil')}</span>
       <textarea id="smart-text" rows="1" maxlength="500" placeholder="${esc(placeholder)}" aria-label="Tulis transaksi dengan bahasa sehari-hari" aria-controls="smart-live-preview-slot" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
       <div class="smart-input-actions">
@@ -3618,6 +3625,17 @@ function smartCardHTML() {
         <button type="button" class="mic-btn smart-mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
         <button type="button" class="send-btn ${hasText ? 'is-ready' : 'is-empty'}" data-action="smart-submit" aria-label="${hasText ? 'Proses transaksi' : 'Tulis transaksi dahulu'}" title="${hasText ? 'Proses transaksi' : 'Tulis transaksi dahulu'}" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
       </div>
+    </div>
+    <div id="smart-live-preview-slot" class="smart-live-slot">${live}</div>
+    <div class="smart-feedback" id="smart-feedback">${smartFeedbackHTML()}</div>
+    <div id="smart-live-status" class="smart-live-status-slot">${voice}</div>
+    <div class="smart-examples" aria-label="Contoh kalimat">
+      ${examples.map((ex) => `<button type="button" class="example-chip" data-action="smart-example" data-text="${esc(ex)}">${esc(ex)}</button>`).join('')}
+    </div>
+    <div class="smart-foot">
+      <label class="switch-label" title="Kalau aktif, hasil Smart Input langsung disimpan tanpa kartu konfirmasi">
+        <input type="checkbox" data-change="smart-autosave" ${state.settings.smartAutoSave ? 'checked' : ''} aria-label="Langsung simpan tanpa konfirmasi"><span class="switch"></span><span>Langsung simpan tanpa konfirmasi</span>
+      </label>
     </div>
   </section>`;
 }
@@ -3686,6 +3704,7 @@ function renderHomePage() {
     <div class="home-layout">
       <div class="area-hero">${balanceCardHTML(summary)}${accountCardsHTML()}</div>
       <div class="area-stats stats-grid">${statCardsHTML(summary)}</div>
+      <div class="area-smart">${smartCardHTML()}</div>
       <div class="area-due">${dueCardHTML()}</div>
       <div class="area-recent">${recentCardHTML()}</div>
     </div>
@@ -4857,6 +4876,7 @@ function updateSmartUI() {
       else button.removeAttribute(name);
     }
   };
+  syncButton('.pill-engine');
   syncButton('#smart-mic');
   syncButton('.send-btn');
 
@@ -5973,7 +5993,7 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const doRegister = () => {
-    navigator.serviceWorker.register('./service-worker.js?v=20261227-23', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=20261227-24', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch((err) => console.warn('Service worker gagal didaftarkan:', err));
   };

@@ -42,7 +42,12 @@
   function ensureEditorVisible(state) {
     const editor = state.editor;
     if (!editor || editor.id !== 'smart-text' || !editor.isConnected) return;
-    const rect = editor.getBoundingClientRect();
+    const editorRect = editor.getBoundingClientRect();
+    const shell = editor.closest('.smart-input-shell, .smart-input-wrap');
+    // Keep the whole input surface reachable, including its action buttons.
+    // A static home card can extend below the editor even when the editor
+    // itself is already inside the visible viewport.
+    const rect = shell ? shell.getBoundingClientRect() : editorRect;
     const topbar = document.querySelector('.mobile-topbar');
     const nav = document.querySelector('.bottom-nav');
     const topbarVisible = topbar && getComputedStyle(topbar).display !== 'none';
@@ -53,7 +58,7 @@
     const visibleBottom = state.offsetTop + state.height - bottomReserve;
     let delta = 0;
     if (rect.bottom > visibleBottom) delta = rect.bottom - visibleBottom + 12;
-    else if (rect.top < visibleTop) delta = rect.top - visibleTop - 12;
+    else if (editorRect.top < visibleTop) delta = editorRect.top - visibleTop - 12;
     if (delta) scrollByInstant(delta);
   }
 
