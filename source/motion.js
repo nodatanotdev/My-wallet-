@@ -5,13 +5,16 @@
   'use strict';
 
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  const NAVIGATION_DISTANCE = 24;
+  const NAVIGATION_DISTANCE = 32;
   const NAVIGATION_FADE_FROM = .35;
+  const NAVIGATION_STAGGER_DISTANCE = 12;
+  const NAVIGATION_STAGGER_DELAY = 40;
+  const NAVIGATION_STAGGER_MAX = 6;
   const D = {
     press: 100,
     row: 200,
     quick: 220,
-    navigation: 220,
+    navigation: 260,
     balance: 250,
     update: 300,
     counter: 400,
@@ -204,38 +207,101 @@
   }
 
   /* ---------- Page navigation entrance ---------- */
-  // Animate only the page shell for directional tab changes. The index-based
+  // Directional tab changes own one page-shell animation and, when present,
+  // a capped arrival stagger for the main content groups. The index-based
   // direction is supplied by index.html; distance, fade, and timing stay here.
   let navigationDirection = 0;
   const pageMotionAnimations = new WeakMap();
+  const NAVIGATION_STAGGER_SELECTORS = {
+    home: [
+      '.home-layout > .area-hero',
+      '.home-layout > .area-stats',
+      '.home-layout > .area-smart',
+      '.home-layout > .area-due',
+      '.home-layout > .area-recent'
+    ].join(', '),
+    history: [
+      '.history-toolbar',
+      '#history-results > .result-summary',
+      '#history-results .date-group',
+      '#history-results > .empty-state'
+    ].join(', '),
+    reports: [
+      '.report-toolbar',
+      '.report-summary',
+      '.report-grid > .chart-card',
+      '.daily-chart-card',
+      '.debt-snapshot'
+    ].join(', '),
+    settings: [
+      '.settings-stack > .settings-card',
+      '.settings-stack > .about-card',
+      '.settings-stack > .foot-note'
+    ].join(', ')
+  };
+
+  function clearStaggerElement(element) {
+    if (!element) return;
+    element.style.willChange = '';
+    if (element.isConnected) element.dataset.pageStagger = 'idle';
+  }
+
+  function finishPageMotion(page, animation) {
+    const active = pageMotionAnimations.get(page);
+    if (!active) return;
+    const info = active.animations.get(animation);
+    if (!info) return;
+    active.animations.delete(animation);
+    // Detach stale callbacks before cancellation so they cannot clean up a
+    // newer animation on the same page.
+    animation.onfinish = null;
+    animation.oncancel = null;
+    animation.cancel();
+    if (info.kind === 'stagger') clearStaggerElement(info.element);
+    // The shell can finish before the last delayed group. Keep the page marked
+    // as running until every tracked animation has settled or been cancelled.
+    if (!active.animations.size) {
+      pageMotionAnimations.delete(page);
+      if (page.isConnected) {
+        page.dataset.pageMotion = 'idle';
+        page.style.willChange = '';
+      }
+    }
+  }
+
+  function trackPageMotion(page, animation, element, kind) {
+    let active = pageMotionAnimations.get(page);
+    if (!active) {
+      active = { animations: new Map() };
+      pageMotionAnimations.set(page, active);
+    }
+    active.animations.set(animation, { element, kind });
+    animation.onfinish = () => finishPageMotion(page, animation);
+    animation.oncancel = () => finishPageMotion(page, animation);
+  }
 
   function cancelPageMotion(page) {
     if (!page) return;
     const active = pageMotionAnimations.get(page);
     if (active) {
       pageMotionAnimations.delete(page);
-      // Detach stale callbacks before cancellation so they cannot clean up a
-      // newer animation on the same page.
-      active.onfinish = null;
-      active.oncancel = null;
-      active.cancel();
+      active.animations.forEach((info, animation) => {
+        // Detach stale callbacks before cancellation so they cannot clean up a
+        // newer animation on the same page.
+        animation.onfinish = null;
+        animation.oncancel = null;
+        animation.cancel();
+        if (info.kind === 'stagger') clearStaggerElement(info.element);
+      });
     }
     // Also remove any untracked shell animation left by an interrupted render.
-    page.getAnimations().forEach((animation) => {
-      if (animation !== active) animation.cancel();
+    page.getAnimations().forEach((animation) => animation.cancel());
+    // A render can replace the page between WAAPI creation and callback
+    // delivery. Clean any remaining stagger on its descendants as a safeguard.
+    page.querySelectorAll('[data-page-stagger="running"]').forEach((element) => {
+      element.getAnimations().forEach((animation) => animation.cancel());
+      clearStaggerElement(element);
     });
-    if (page.isConnected) {
-      page.dataset.pageMotion = 'idle';
-      page.style.willChange = '';
-    }
-  }
-
-  function finishPageMotion(page, animation) {
-    if (pageMotionAnimations.get(page) !== animation) return;
-    pageMotionAnimations.delete(page);
-    animation.onfinish = null;
-    animation.oncancel = null;
-    animation.cancel();
     if (page.isConnected) {
       page.dataset.pageMotion = 'idle';
       page.style.willChange = '';
@@ -245,16 +311,25 @@
   function setNavigationDirection(direction) {
     navigationDirection = direction === 1 || direction === -1 ? direction : 0;
   }
+
+  function navigationStaggerGroups(page) {
+    const selector = NAVIGATION_STAGGER_SELECTORS[page.dataset.page] || '';
+    if (!selector) return [];
+    return [...page.querySelectorAll(selector)]
+      .filter((element) => element.getClientRects().length && typeof element.animate === 'function')
+      .slice(0, NAVIGATION_STAGGER_MAX);
+  }
+
   function animatePageNavigation(app, snapshot) {
     const currentPage = pageName(app);
     const previousPage = snapshot && snapshot.page;
     const direction = snapshot && snapshot.direction;
     const horizontal = direction === 1 || direction === -1;
-    // Tab changes have one owner for page motion. Initial renders, same-page
-    // renders, and unknown directions intentionally do not animate.
-    if (!previousPage || previousPage === currentPage || !horizontal || reduced() || document.hidden) return;
+    // Initial renders, same-page renders, unknown directions, hidden documents,
+    // and reduced motion intentionally do not animate the page or its groups.
+    if (!previousPage || previousPage === currentPage || !horizontal || reduced() || document.hidden) return false;
     const page = app.querySelector('.page');
-    if (!page || typeof page.animate !== 'function') return;
+    if (!page || typeof page.animate !== 'function') return false;
     cancelPageMotion(page);
     const from = `translateX(${direction * NAVIGATION_DISTANCE}px)`;
     page.dataset.pageMotion = 'running';
@@ -268,10 +343,30 @@
       easing: EASE,
       fill: 'both'
     });
-    pageMotionAnimations.set(page, animation);
-    const finish = () => finishPageMotion(page, animation);
-    animation.onfinish = finish;
-    animation.oncancel = finish;
+    trackPageMotion(page, animation, page, 'page');
+
+    // Closest reference pattern: reading-order rise, a 40 ms step, capped at
+    // six groups, arrival-only, with no layout shift or spring/bounce.
+    navigationStaggerGroups(page).forEach((element, index) => {
+      const delay = index * NAVIGATION_STAGGER_DELAY;
+      element.dataset.pageStagger = 'running';
+      element.dataset.pageStaggerIndex = String(index);
+      element.dataset.pageStaggerDelay = String(delay);
+      element.dataset.pageStaggerDuration = String(D.navigation);
+      element.dataset.pageStaggerEase = EASE;
+      element.style.willChange = 'transform, opacity';
+      const staggerAnimation = element.animate([
+        { opacity: 0, transform: `translateY(${NAVIGATION_STAGGER_DISTANCE}px)` },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], {
+        delay,
+        duration: D.navigation,
+        easing: EASE,
+        fill: 'both'
+      });
+      trackPageMotion(page, staggerAnimation, element, 'stagger');
+    });
+    return true;
   }
 
   /* ---------- SVG donut charts ---------- */
@@ -532,6 +627,10 @@
 
   function beforeRender(app) {
     if (!app) return null;
+    // The old page is about to be replaced. Cancel both its shell and any
+    // delayed groups so interrupted navigation cannot leave stale callbacks.
+    const previousPage = app.querySelector('.page');
+    if (previousPage) cancelPageMotion(previousPage);
     app.querySelectorAll('[data-counter-key]').forEach((element) => {
       const key = element.dataset.counterKey;
       if (counterAnimations.has(key)) {
@@ -597,7 +696,7 @@
     }, duration + 30);
   }
 
-  function initCharts(app, snapshot) {
+  function initCharts(app, snapshot, settle = false) {
     const currentPage = pageName(app);
     const oldCharts = snapshot && snapshot.page === currentPage ? snapshot.charts : [];
     app.querySelectorAll('[data-chart]').forEach((card) => {
@@ -608,8 +707,9 @@
       const alreadySeen = !old && seenCharts.has(key);
       const list = card.querySelector('[data-breakdown-chart]');
       if (donutWrap) {
-        if (alreadySeen) {
-          // A tab switch must not replay an already-seen chart entrance.
+        if (settle || alreadySeen) {
+          // A directional tab switch arrives with final data, never a second
+          // chart animation competing with the page/group entrance.
           finishDonut(donutWrap, targetDonut);
         } else {
           if (old) adoptDonut(donutWrap, old);
@@ -619,17 +719,22 @@
         }
       }
       if (list) {
-        if (alreadySeen) finishBreakdown(list);
+        if (settle || alreadySeen) finishBreakdown(list);
         else reconcileBreakdown(list, old ? old.bars : [], old ? D.update : D.chart, !old);
       }
       seenCharts.add(key);
     });
   }
 
-  function initCounters(app, initial) {
+  function initCounters(app, initial, settle = false) {
     app.querySelectorAll('[data-counter-key]').forEach((element) => {
       const key = element.dataset.counterKey;
       const target = Number(element.dataset.counterValue) || 0;
+      if (settle) {
+        cancelCounter(key);
+        setCounterFinal(element, key, target, counterFormat(element), element.dataset.counterLabel || '');
+        return;
+      }
       const from = initial && !counterValues.has(key) ? 0 : (counterValues.has(key) ? counterValues.get(key) : 0);
       animateCounter(element, target, { key, from });
     });
@@ -644,9 +749,12 @@
     pendingRender = null;
     const initial = initialScreenPending;
     initialScreenPending = false;
-    initCharts(app, snapshot);
-    initCounters(app, initial);
-    animatePageNavigation(app, snapshot);
+    // Start the directional entrance first, then synchronously settle data
+    // motion on that arrival. This prevents chart/counter animations from
+    // competing with the page shell or the approved card stagger.
+    const directional = animatePageNavigation(app, snapshot);
+    initCharts(app, snapshot, directional);
+    initCounters(app, initial, directional);
     if (initial && app.querySelector('.home-page')) revealDashboard(app);
   }
 
@@ -811,10 +919,7 @@
       { transform: `translateX(${offset}px)` },
       { transform: 'translateX(0)' }
     ], { duration: D.navigation, easing: EASE, fill: 'both' });
-    pageMotionAnimations.set(page, animation);
-    const finish = () => finishPageMotion(page, animation);
-    animation.onfinish = finish;
-    animation.oncancel = finish;
+    trackPageMotion(page, animation, page, 'page');
   }
 
   function resetGesture() {

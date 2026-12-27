@@ -441,9 +441,11 @@ html.touch-input .select-control > select.select-enhanced { pointer-events: none
   .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .account-card { transform: none !important; }
 }
 
-/* Horizontal page swipes coexist with native vertical scrolling. Page
-   navigation transform/opacity is owned by motion.js, not legacy page-in. */
-#main-content { touch-action: pan-y; overflow-x: clip; }
+/* Horizontal page swipes coexist with native vertical scrolling. Clip at the
+   full app-main viewport instead of the padded page container so the 32px
+   directional entrance is not cut off at the content edge. */
+.app-main { overflow-x: clip; }
+#main-content { touch-action: pan-y; }
 .page { animation: none; transform-origin: center; }
 .page.is-swiping { transform: translateX(var(--swipe-offset, 0)); transition: none; will-change: transform; }
 .page[data-page-motion="running"] { animation: none; }
