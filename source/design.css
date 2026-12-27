@@ -250,97 +250,103 @@ html.booting .starfield { opacity: 1; }
 .about-portfolio .ic { width: 14px; height: 14px; flex: none; }
 .foot-note { color: var(--muted); }
 
-/* Custom select face and popup. The native select stays invisible but focusable. */
+/* Selects: native fallback and the enhanced face share one cascade.
+   The native select remains the value owner and keyboard fallback. */
+:root { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+html[data-theme="dark"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d2d0c9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.select-wrap { position: relative; min-width: 0; }
+.select-wrap > .ic {
+  position: absolute; left: 12px; top: 50%; z-index: 1;
+  width: 16px; height: 16px; color: var(--faint);
+  transform: translateY(-50%); pointer-events: none;
+}
+.select-wrap > select:not(.select-enhanced),
+.select:not(.select-enhanced) {
+  width: 100%; min-height: 48px; margin: 0; padding: 12px 40px 12px 14px;
+  appearance: none; -webkit-appearance: none;
+  border: 1px solid var(--border-strong); border-radius: 14px;
+  background-color: var(--surface-2);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
+  color: var(--text); box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-rim);
+  font-size: 13px; font-weight: 600; line-height: 1.4; text-overflow: ellipsis;
+  cursor: pointer; touch-action: manipulation;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.select-wrap > select:not(.select-enhanced) { padding-left: 38px; }
+.select-wrap > select:not(.select-enhanced):focus,
+.select:not(.select-enhanced):focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.select-wrap > select:not(.select-enhanced):disabled,
+.select:not(.select-enhanced):disabled { opacity: .5; cursor: not-allowed; }
+select option, select optgroup { color: var(--text); background: var(--glass-fallback); }
+
 .select-control {
   position: relative; display: block; width: 100%; min-width: 0; min-height: 48px;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none; user-select: none;
 }
 .select-control-face {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  touch-action: manipulation;
-  padding: 10px 38px 10px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--text);
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px;
+  padding: 10px 38px 10px 14px; touch-action: manipulation;
+  border: 1px solid var(--border-strong); border-radius: 14px;
+  background: var(--surface-2); color: var(--text);
   box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-rim);
-  pointer-events: auto;
-  cursor: pointer;
+  pointer-events: auto; cursor: pointer;
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
-.select-control-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.select-control-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; line-height: 1.4; }
 .select-control-chevron { width: 7px; height: 7px; flex: none; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); }
 .select-control > select.select-enhanced {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  min-height: 48px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  background: transparent;
-  box-shadow: none;
-  cursor: pointer;
-  /* Touch overrides this so the visible face, not the native picker, owns the tap. */
-  pointer-events: auto;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; min-height: 48px;
+  margin: 0; padding: 0; border: 0; opacity: 0; background: transparent; box-shadow: none;
+  cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .select-control > select.select-enhanced:focus-visible { outline: none !important; }
 .select-control:focus-within .select-control-face { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
-.select-control.is-disabled .select-control-face { opacity: .5; }
+.select-control.is-disabled .select-control-face { opacity: .5; cursor: not-allowed; }
 .select-control.is-open .select-control-face { border-color: var(--primary); background: var(--primary-soft); }
 .select-wrap > .ic ~ .select-control .select-control-face { padding-left: 38px; }
 .select-wrap > .ic ~ .select-control .select-control-chevron { margin-right: 2px; }
+
+/* A touch device uses the visible face for the custom popup. The native select
+   is still focusable by keyboard and remains available without JavaScript. */
+html.touch-input .select-control > select.select-enhanced { pointer-events: none; }
+@media (pointer: coarse), (hover: none) {
+  .select-control > select.select-enhanced { pointer-events: none; }
+}
 .select-popup {
-  position: fixed;
-  z-index: 300;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 6px;
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  background: var(--glass-card-strong);
-  color: var(--text);
-  -webkit-backdrop-filter: blur(24px) saturate(155%);
-  backdrop-filter: blur(24px) saturate(155%);
+  position: fixed; z-index: 300; box-sizing: border-box; overflow-y: auto;
+  overscroll-behavior: contain; padding: 6px;
+  border: 1px solid var(--glass-border); border-radius: 18px;
+  background: var(--glass-card-strong); color: var(--text);
+  -webkit-backdrop-filter: blur(24px) saturate(155%); backdrop-filter: blur(24px) saturate(155%);
   box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-rim);
   animation: select-popup-in .16s var(--motion-ease) both;
 }
 @keyframes select-popup-in { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: none; } }
 .select-option {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 9px 10px;
-  border-radius: 11px;
-  color: var(--text-soft);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  touch-action: manipulation;
+  display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 9px 10px;
+  border-radius: 11px; color: var(--text-soft); font-size: 13px; font-weight: 600;
+  cursor: pointer; touch-action: manipulation;
 }
-.select-option:hover, .select-option.is-active { background: var(--primary-soft); color: var(--primary-ink); }
-.select-option[aria-selected="true"] { background: var(--primary-soft); color: var(--primary-ink); }
+.select-option:hover, .select-option.is-active, .select-option[aria-selected="true"] { background: var(--primary-soft); color: var(--primary-ink); }
 .select-option-check { width: 18px; flex: none; text-align: center; color: var(--primary); opacity: 0; font-size: 15px; }
 .select-option[aria-selected="true"] .select-option-check { opacity: 1; }
 .select-option-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-option.is-disabled { opacity: .45; cursor: not-allowed; }
 .select-option-group-label { padding: 8px 10px 4px; color: var(--faint); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+@media (pointer: coarse), (hover: none) { .select-option { min-height: 48px; } }
 
-/* On touch screens, let the visible face own the tap instead of opening the native picker.
-   These rules must follow the base select styles so they win the cascade. */
-@media (pointer: coarse) {
-  .select-control > select.select-enhanced { pointer-events: none; }
-  .select-option { min-height: 48px; }
+/* One cascade for filter layout: compact phones, small tablets, and desktop. */
+.filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.filter-selects .select-wrap:last-child { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  .filter-selects { grid-template-columns: minmax(0, 1fr); }
+  .filter-selects .select-wrap:last-child { grid-column: auto; }
+}
+@media (min-width: 640px) {
+  .filter-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter-selects .select-wrap:last-child { grid-column: auto; }
 }
 
 /* Keep opaque fallbacks for browsers without glass support and reduced transparency. */
@@ -357,4 +363,51 @@ html.booting .starfield { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .select-popup, .mic-btn.is-listening, .voice-bars i, .spinner { animation: none !important; }
   .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .account-card { transform: none !important; }
+}
+
+/* Horizontal page swipes coexist with native vertical scrolling. */
+#main-content { touch-action: pan-y; }
+.page.is-swiping { transform: translateX(var(--swipe-offset, 0)); transition: none; }
+.smart-examples, .filter-chips { touch-action: pan-x pan-y; }
+
+/* Liquid Glass is reserved for the floating navigation layer. */
+.bottom-nav {
+  isolation: isolate;
+  bottom: calc(12px + var(--vv-bottom-inset, 0px));
+  border-color: var(--glass-border);
+  background-color: var(--surface-glass);
+  background-image: linear-gradient(135deg, var(--glass-sheen), transparent 62%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-rim);
+  transition: transform .2s var(--motion-ease), opacity .2s ease, bottom .2s ease;
+}
+.nav-item { min-width: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.nav-ic-wrap { transition: background .18s ease, box-shadow .18s ease; }
+.nav-item.is-active .nav-ic-wrap { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--glass-rim); }
+.nav-item.is-active .ic { color: var(--primary-ink); }
+#toast-root { transition: opacity .18s ease, visibility .18s ease; }
+@media (max-width: 1023px) {
+  #toast-root {
+    bottom: calc(var(--nav-height) + 28px + var(--vv-bottom-inset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+html { scroll-padding-bottom: var(--focus-bottom-reserve, 120px); }
+@media (max-width: 1023px), (pointer: coarse) {
+  html.keyboard-open .bottom-nav {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(120%);
+  }
+  html.keyboard-open .bottom-nav *,
+  html.keyboard-open #toast-root * { pointer-events: none !important; }
+  html.keyboard-open #toast-root { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (max-width: 380px) { .bottom-nav { bottom: calc(8px + var(--vv-bottom-inset, 0px)); } }
+@media (pointer: coarse) { .nav-item { min-height: 56px; } }
+@media (prefers-reduced-transparency: reduce) {
+  .bottom-nav { background: var(--glass-fallback) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav, #toast-root, .nav-ic-wrap { transition: none !important; }
 }

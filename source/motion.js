@@ -692,6 +692,148 @@
     else if (typeof motionQuery.addListener === 'function') motionQuery.addListener(onChange);
   }
 
+  /* ---------- Pointer swipe navigation (mobile only) ---------- */
+  const swipeQuery = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+  const gesture = {
+    active: false, pointerId: null, startX: 0, startY: 0, dx: 0, dy: 0,
+    horizontal: false, main: null, page: null, captured: false, startTarget: null,
+    suppressClick: null
+  };
+
+  function swipeEnabled() {
+    const narrow = swipeQuery ? swipeQuery.matches : window.innerWidth < 1024;
+    const app = document.getElementById('app');
+    return narrow && !!document.getElementById('main-content') && (!app || !app.hasAttribute('inert')) &&
+      !document.body.classList.contains('modal-open') && !document.querySelector('#modal-root .modal-backdrop, .select-popup');
+  }
+
+  function horizontalScroller(target, main) {
+    let node = target;
+    while (node && node !== main) {
+      const style = getComputedStyle(node);
+      if ((style.overflowX === 'auto' || style.overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function canSwipe(target, main) {
+    if (!target || target.nodeType !== 1 || !main.contains(target)) return false;
+    if (target.closest('input, textarea, select, a, [contenteditable="true"], .select-control, .select-popup, .modal-backdrop, .smart-examples, .filter-chips, [data-no-swipe]')) return false;
+    return !horizontalScroller(target, main);
+  }
+
+  function resetGesture() {
+    if (gesture.captured && gesture.main && gesture.main.hasPointerCapture && gesture.main.hasPointerCapture(gesture.pointerId)) {
+      try { gesture.main.releasePointerCapture(gesture.pointerId); } catch (e) { /* ignore */ }
+    }
+    if (gesture.page) {
+      gesture.page.classList.remove('is-swiping');
+      gesture.page.style.removeProperty('--swipe-offset');
+    }
+    if (gesture.main) gesture.main.classList.remove('is-swiping');
+    gesture.active = false;
+    gesture.pointerId = null;
+    gesture.horizontal = false;
+    gesture.main = null;
+    gesture.page = null;
+    gesture.captured = false;
+    gesture.startTarget = null;
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0) || !swipeEnabled()) return;
+    const main = document.getElementById('main-content');
+    const target = event.target;
+    if (!main || !canSwipe(target, main)) return;
+    const page = main.querySelector('.page');
+    if (!page) return;
+    gesture.active = true;
+    gesture.pointerId = event.pointerId;
+    gesture.startX = event.clientX;
+    gesture.startY = event.clientY;
+    gesture.dx = 0;
+    gesture.dy = 0;
+    gesture.horizontal = false;
+    gesture.main = main;
+    gesture.page = page;
+    gesture.captured = false;
+    gesture.startTarget = target;
+  }, true);
+
+  document.addEventListener('pointermove', (event) => {
+    if (!gesture.active || event.pointerId !== gesture.pointerId || !gesture.main || !gesture.page) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    gesture.dx = dx;
+    gesture.dy = dy;
+    if (!gesture.horizontal) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { resetGesture(); return; }
+      if (Math.abs(dx) < 10) return;
+      gesture.horizontal = true;
+      gesture.main.classList.add('is-swiping');
+      gesture.page.classList.add('is-swiping');
+      if (gesture.main.setPointerCapture) {
+        try { gesture.main.setPointerCapture(event.pointerId); gesture.captured = true; } catch (e) { /* ignore */ }
+      }
+    }
+    const offset = reduced() ? 0 : Math.max(-48, Math.min(48, dx * 0.18));
+    gesture.page.style.setProperty('--swipe-offset', `${offset}px`);
+  }, true);
+
+  document.addEventListener('pointerup', (event) => {
+    if (!gesture.active || event.pointerId !== gesture.pointerId) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    const horizontal = gesture.horizontal;
+    const main = gesture.main;
+    const page = gesture.page;
+    const startTarget = gesture.startTarget;
+    const endX = event.clientX;
+    const endY = event.clientY;
+    const current = page && page.dataset.page;
+    const distance = Math.abs(dx);
+    const shouldNavigate = horizontal && distance >= Math.max(56, (main ? main.clientWidth : 0) * 0.18) && distance > Math.abs(dy) * 1.2;
+    let nextPage = '';
+    if (shouldNavigate && current) {
+      const items = [...document.querySelectorAll('.bottom-nav .nav-item[data-page]')];
+      const order = items.map((item) => item.dataset.page);
+      const index = order.indexOf(current);
+      const nextIndex = index + (dx < 0 ? 1 : -1);
+      if (index >= 0 && nextIndex >= 0 && nextIndex < order.length) nextPage = order[nextIndex];
+    }
+    resetGesture();
+    if (nextPage) {
+      // Only the compatibility click from this gesture may be cancelled. A
+      // later tap on the same control must remain a normal click.
+      gesture.suppressClick = startTarget ? { target: startTarget, x: endX, y: endY, until: Date.now() + 500 } : null;
+      window.location.hash = `#/${nextPage}`;
+    }
+  }, true);
+  document.addEventListener('pointercancel', (event) => {
+    if (gesture.active && event.pointerId === gesture.pointerId) resetGesture();
+  }, true);
+  document.addEventListener('click', (event) => {
+    const pending = gesture.suppressClick;
+    if (!pending) return;
+    if (Date.now() > pending.until) { gesture.suppressClick = null; return; }
+    // Keyboard-generated clicks have no useful pointer coordinates.
+    if (event.detail === 0) return;
+    const target = event.target && event.target.nodeType === 1 ? event.target : null;
+    const sameTarget = !!(target && pending.target &&
+      (target === pending.target || target.contains(pending.target) || pending.target.contains(target)));
+    const distance = Math.hypot(event.clientX - pending.x, event.clientY - pending.y);
+    if (!sameTarget || distance > 40) {
+      // This was a separate interaction, not the swipe's compatibility click.
+      gesture.suppressClick = null;
+      return;
+    }
+    gesture.suppressClick = null;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
   window.MyWalletMotion = {
     beforeRender,
     afterRender,

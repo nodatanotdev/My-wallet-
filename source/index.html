@@ -553,7 +553,7 @@ html[data-theme="dark"] .toast-action { color: var(--primary-strong); }
   font-size: 14px; font-weight: 500; line-height: 1.55;
 }
 .smart-input-wrap textarea::placeholder { color: var(--faint); font-weight: 500; }
-.smart-input-wrap textarea:disabled { opacity: .7; }
+.smart-input-wrap textarea:disabled, .smart-input-wrap textarea[readonly] { opacity: .7; }
 .smart-input-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 5px 8px 8px; }
 .mic-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--text-soft); background: var(--surface); border: 1px solid var(--border); transition: all .18s ease; }
 .mic-btn:hover { color: var(--coral); border-color: var(--coral); }
@@ -710,17 +710,6 @@ html[data-theme="dark"] .chip.is-active { background: var(--text); color: #0c191
 .chip .ic { width: 14px; height: 14px; }
 .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--chip-dot, var(--faint)); flex: none; }
 .chip.is-active .dot { box-shadow: 0 0 0 2px color-mix(in srgb, var(--chip-dot, #fff) 25%, transparent); }
-.filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.select-wrap { position: relative; min-width: 0; }
-.select-wrap > .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--faint); pointer-events: none; }
-.select-wrap select {
-  width: 100%; height: 42px; padding: 0 32px 0 36px; border-radius: 13px; appearance: none; -webkit-appearance: none;
-  background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); font-size: 12.5px; font-weight: 600;
-  cursor: pointer; text-overflow: ellipsis; box-shadow: var(--shadow-xs);
-}
-.select-wrap select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-.select-wrap select:disabled { opacity: .5; cursor: not-allowed; }
-.select-wrap::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 1.8px solid var(--faint); border-bottom: 1.8px solid var(--faint); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .result-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding: 0 3px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
 .result-summary strong { color: var(--text); font-weight: 700; }
 .result-net { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
@@ -819,15 +808,14 @@ html[data-theme="dark"] .chip.is-active { background: var(--text); color: #0c191
 .field-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
 .field-label .optional { font-size: 10.5px; font-weight: 500; color: var(--faint); }
 .field-hint { font-size: 11px; color: var(--muted); line-height: 1.5; }
-.input, .textarea, .select {
+.input, .textarea {
   width: 100%; min-height: 44px; padding: 10px 13px; border-radius: 13px;
   background: var(--surface-2); border: 1.5px solid var(--border); color: var(--text);
   font-size: 13.5px; font-weight: 500; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
 .input::placeholder, .textarea::placeholder { color: var(--faint); }
-.input:focus, .textarea:focus, .select:focus { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 4px var(--primary-soft); }
-.select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c7d75' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.input:focus, .textarea:focus { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 4px var(--primary-soft); }
 .input-group { display: flex; align-items: center; gap: 6px; position: relative; }
 .input-group .input { padding-right: 46px; }
 .input-group .in-btn { position: absolute; right: 5px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
@@ -909,7 +897,7 @@ html[data-theme="dark"] .chip.is-active { background: var(--text); color: #0c191
 .cat-chip.is-selected { background: var(--cc-soft, var(--primary-soft)); border-color: var(--cc, var(--primary)); color: var(--text); font-weight: 700; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form-row .field { margin-bottom: 12px; }
-.field .input, .field .select { font-size: 13px; }
+.field .input { font-size: 13px; }
 .party-note { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 13px; padding: 10px 12px; border-radius: 13px; background: var(--type-soft, var(--surface-2)); color: var(--type-color, var(--muted)); font-size: 11.5px; font-weight: 500; line-height: 1.5; }
 .party-note .ic { width: 15px; height: 15px; flex: none; margin-top: 2px; }
 .party-note[data-type="debt"] { --type-color: var(--amber); --type-soft: var(--amber-soft); }
@@ -1000,7 +988,6 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   .summary-tile-head { font-size: 11px; gap: 5px; }
   .summary-tile-head .ic { width: 14px; height: 14px; }
   .history-toolbar { gap: 12px; }
-  .filter-selects { grid-template-columns: 240px 200px; }
   .settings-stack { gap: 16px; }
   .data-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .data-actions .btn.span-2 { grid-column: auto; }
@@ -1303,7 +1290,7 @@ html[data-theme="dark"] .toast-action { color: #664814; }
   .starfield { display: none; }
 }
 .theme-option.is-active { border-color: var(--primary); color: var(--primary-ink); }
-.field input:focus, .field textarea:focus, .field select:focus, .smart-input-wrap:focus-within { outline: none; }
+.field input:focus, .field textarea:focus, .smart-input-wrap:focus-within { outline: none; }
 input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
   outline: 3px solid var(--primary) !important;
   outline-offset: 3px;
@@ -1486,22 +1473,6 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
       radial-gradient(circle at 100% 0%, var(--orb-color), transparent 46%),
       linear-gradient(135deg, var(--hero-from) 0%, var(--hero-mid) 52%, var(--hero-to) 100%);
   }
-  /* Native selects keep their keyboard behavior; the chevron is a centered SVG. */
-  .select-wrap::after { content: none; }
-  .select-wrap select, .select {
-    appearance: none;
-    -webkit-appearance: none;
-    padding-right: 38px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 16px 16px;
-  }
-  html[data-theme="dark"] .select-wrap select,
-  html[data-theme="dark"] .select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d2d0c9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  }
-  select option, select optgroup { color: var(--text); background: var(--glass-fallback); }
   .ic { line-height: 0; vertical-align: middle; }
   .icon-btn .ic, .btn .ic, .nav-item .ic, .side-link .ic,
   .type-option .ic, .cat-chip .ic, .seg-btn .ic {
@@ -1552,7 +1523,6 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   .account-filter { min-width: 0; }
   .report-toolbar { flex-wrap: wrap; }
   .report-account-select { flex: 1 1 180px; max-width: 260px; }
-  .filter-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* A true column chart supplements the existing animated category bars. */
   .bar-chart {
     margin: 4px 0 18px;
@@ -1607,8 +1577,6 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   .chart-data th, .chart-data td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
   .chart-data th:last-child, .chart-data td:last-child { text-align: right; }
   @media (max-width: 639px) {
-    .filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .filter-selects .select-wrap:last-child { grid-column: 1 / -1; }
     .report-account-select { max-width: none; }
   }
   @media (max-width: 480px) {
@@ -1619,8 +1587,6 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   @media (max-width: 380px) {
     .account-cards { grid-template-columns: 1fr; }
     .account-card { padding: 11px 12px; }
-    .filter-selects { grid-template-columns: 1fr; }
-    .filter-selects .select-wrap:last-child { grid-column: auto; }
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
@@ -1709,6 +1675,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <noscript><div class="noscript-note">MyWallet membutuhkan JavaScript untuk menyimpan dan menampilkan data keuanganmu.</div></noscript>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
+<script src="./viewport.js"></script>
 <script src="./motion.js"></script>
 <script src="./selects.js"></script>
 <script>
@@ -3305,6 +3272,8 @@ async function submitOnboarding() {
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
+  // Never leave a popup anchored to a select that is about to be replaced.
+  if (window.MyWalletSelects) window.MyWalletSelects.close();
   if (needsOnboarding()) { renderOnboarding(); return; }
   const onboardingRoot = document.getElementById('onboarding-root');
   if (onboardingRoot) { onboardingRoot.hidden = true; onboardingRoot.innerHTML = ''; }
@@ -3565,7 +3534,7 @@ function smartCardHTML() {
       <button class="pill-engine ${isAI ? 'is-ai' : ''}" data-action="nav" data-page="settings" title="Atur mesin Smart Input di Pengaturan"><span class="dot"></span><span>${esc(engine.label)}</span>${icon('chevron-right')}</button>
     </div>
     <div class="smart-input-wrap ${listening ? 'is-listening' : ''}">
-      <textarea id="smart-text" rows="2" maxlength="500" placeholder="Contoh: beli nasi goreng 15rb pake cash" aria-label="Tulis transaksi dengan bahasa sehari-hari" ${loading ? 'disabled' : ''}>${esc(s.text)}</textarea>
+      <textarea id="smart-text" rows="2" maxlength="500" placeholder="Contoh: beli nasi goreng 15rb pake cash" aria-label="Tulis transaksi dengan bahasa sehari-hari" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
       <div class="smart-input-actions">
         <button type="button" class="mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
         <button type="button" class="send-btn ${s.text.trim() ? '' : 'is-empty'}" data-action="smart-submit" aria-label="Proses transaksi" title="Proses transaksi" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
@@ -4757,7 +4726,77 @@ function updateSmartUI() {
   const tmp = document.createElement('div');
   tmp.innerHTML = smartCardHTML();
   const next = tmp.firstElementChild;
-  if (next) card.replaceWith(next);
+  if (!next) return;
+
+  // Keep the editor and its buttons alive. Replacing the whole card on every
+  // parser/voice update disconnects a focused textarea and closes the mobile
+  // keyboard, especially in Android WebView.
+  const active = document.activeElement;
+  const editor = card.querySelector('#smart-text');
+  const editorWasActive = active === editor;
+  const selectionStart = editorWasActive && typeof editor.selectionStart === 'number' ? editor.selectionStart : null;
+  const selectionEnd = editorWasActive && typeof editor.selectionEnd === 'number' ? editor.selectionEnd : null;
+  const activeAction = active && card.contains(active) && active.dataset ? active.dataset.action : '';
+  const activeId = active && card.contains(active) ? active.id : '';
+
+  card.setAttribute('aria-busy', state.smart.loading ? 'true' : 'false');
+  const wrap = card.querySelector('.smart-input-wrap');
+  const nextWrap = next.querySelector('.smart-input-wrap');
+  if (wrap && nextWrap) wrap.className = nextWrap.className;
+
+  const nextEditor = next.querySelector('#smart-text');
+  if (editor && nextEditor) {
+    if (editor.value !== nextEditor.value) editor.value = nextEditor.value;
+    editor.readOnly = nextEditor.readOnly;
+    editor.disabled = nextEditor.disabled;
+    if (nextEditor.readOnly) editor.setAttribute('aria-busy', 'true');
+    else editor.removeAttribute('aria-busy');
+  }
+
+  const syncButton = (selector) => {
+    const button = card.querySelector(selector);
+    const nextButton = next.querySelector(selector);
+    if (!button || !nextButton) return;
+    button.className = nextButton.className;
+    button.disabled = nextButton.disabled;
+    button.innerHTML = nextButton.innerHTML;
+    for (const name of ['aria-label', 'title', 'aria-pressed']) {
+      if (nextButton.hasAttribute(name)) button.setAttribute(name, nextButton.getAttribute(name));
+      else button.removeAttribute(name);
+    }
+  };
+  syncButton('.pill-engine');
+  syncButton('#smart-mic');
+  syncButton('.send-btn');
+
+  const liveStatus = card.querySelector('#smart-live-status');
+  const nextLiveStatus = next.querySelector('#smart-live-status');
+  if (liveStatus && nextLiveStatus && liveStatus.innerHTML !== nextLiveStatus.innerHTML) liveStatus.innerHTML = nextLiveStatus.innerHTML;
+  const autosave = card.querySelector('[data-change="smart-autosave"]');
+  const nextAutosave = next.querySelector('[data-change="smart-autosave"]');
+  if (autosave && nextAutosave) autosave.checked = nextAutosave.checked;
+  const feedback = card.querySelector('#smart-feedback');
+  const nextFeedback = next.querySelector('#smart-feedback');
+  if (feedback && nextFeedback && feedback.innerHTML !== nextFeedback.innerHTML) feedback.innerHTML = nextFeedback.innerHTML;
+
+  // Restore focus only when it was already inside Smart Input. A tap on Send
+  // is allowed to keep focus on Send; Enter in the editor keeps the keyboard.
+  if (editorWasActive && editor && !editor.disabled) {
+    try { editor.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    if (selectionStart !== null && selectionEnd !== null) {
+      try { editor.setSelectionRange(selectionStart, selectionEnd); } catch (e) { /* ignore */ }
+    }
+  } else if (activeAction || activeId) {
+    // Avoid CSS.escape: some Android WebViews used for offline installs do not
+    // provide it. IDs and action names are data, not selectors to interpolate.
+    let restored = activeId ? document.getElementById(activeId) : null;
+    if (!restored && activeAction) {
+      restored = [...card.querySelectorAll('[data-action]')].find((element) => element.dataset.action === activeAction) || null;
+    }
+    if (restored && card.contains(restored) && !restored.disabled) {
+      try { restored.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+  }
 }
 function syncSmartSend() {
   const send = document.querySelector('#smart-card .send-btn');

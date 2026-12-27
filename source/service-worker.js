@@ -1,12 +1,13 @@
 /* MyWallet Service Worker — offline-first app shell */
 // Internal shell revision; the user-facing MyWallet version remains 1.0.0.
 // Bump this revision when cached shell assets change so installed PWAs receive them.
-const CACHE_VERSION = 'mywallet-v1.0.0-smart-touch-20261227-8';
+const CACHE_VERSION = 'mywallet-v1.0.0-select-smart-swipe-20261227-9';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './starfield.js',
+  './viewport.js',
   './motion.js',
   './design.css',
   './selects.js',

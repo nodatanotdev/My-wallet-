@@ -8,6 +8,21 @@
   let activeIndex = -1;
   let popupSequence = 0;
 
+  const root = document.documentElement;
+  const touchQuery = window.matchMedia ? window.matchMedia('(pointer: coarse), (hover: none)') : null;
+  function syncTouchMode() {
+    const touch = !!((touchQuery && touchQuery.matches) || (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window));
+    root.classList.toggle('touch-input', touch);
+  }
+  syncTouchMode();
+  if (touchQuery) {
+    if (typeof touchQuery.addEventListener === 'function') touchQuery.addEventListener('change', syncTouchMode);
+    else if (typeof touchQuery.addListener === 'function') touchQuery.addListener(syncTouchMode);
+  }
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch' || event.pointerType === 'pen') root.classList.add('touch-input');
+  }, true);
+
   const optionElements = (select) => [...select.options].map((option, index) => ({
     option,
     index,
@@ -50,31 +65,39 @@
 
   function positionPopup(select, popup) {
     const rect = select.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    // Fixed elements use layout-viewport coordinates. VisualViewport describes
+    // the part actually visible when an on-screen keyboard is open.
+    const visibleLeft = viewport ? viewport.offsetLeft : 0;
+    const visibleTop = viewport ? viewport.offsetTop : 0;
+    const visibleWidth = viewport ? viewport.width : window.innerWidth;
+    const visibleHeight = viewport ? viewport.height : window.innerHeight;
+    const visibleRight = visibleLeft + visibleWidth;
+    const visibleBottom = visibleTop + visibleHeight;
     const margin = 8;
     const gap = 6;
-    const viewportWidth = Math.max(160, window.innerWidth - margin * 2);
-    const viewportHeight = Math.max(160, window.innerHeight);
-    const width = Math.max(140, Math.min(Math.max(rect.width, 180), viewportWidth));
-    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
+    const availableWidth = Math.max(140, visibleWidth - margin * 2);
+    const width = Math.max(140, Math.min(Math.max(rect.width, 180), availableWidth));
+    const left = Math.max(visibleLeft + margin, Math.min(rect.left, visibleRight - width - margin));
     const belowTop = rect.bottom + gap;
     const aboveBottom = rect.top - gap;
-    const belowSpace = Math.max(0, viewportHeight - margin - belowTop);
-    const aboveSpace = Math.max(0, aboveBottom - margin);
+    const belowSpace = Math.max(0, visibleBottom - margin - belowTop);
+    const aboveSpace = Math.max(0, aboveBottom - visibleTop - margin);
 
     // Measure the natural list first. A long category list must not become a
     // full-screen overlay: doing so makes an outside tap select an option.
     popup.style.width = `${width}px`;
     popup.style.left = `${left}px`;
-    popup.style.maxHeight = `${viewportHeight - margin * 2}px`;
+    popup.style.maxHeight = `${Math.max(48, visibleHeight - margin * 2)}px`;
     popup.style.visibility = 'hidden';
     const naturalHeight = popup.offsetHeight;
     const openBelow = naturalHeight <= belowSpace || belowSpace >= aboveSpace;
     const available = openBelow ? belowSpace : aboveSpace;
-    const maxHeight = Math.max(48, Math.min(naturalHeight, available, viewportHeight - margin * 2));
+    const maxHeight = Math.max(48, Math.min(naturalHeight, available, visibleHeight - margin * 2));
     popup.style.maxHeight = `${maxHeight}px`;
     const height = Math.min(popup.offsetHeight, maxHeight);
     let top = openBelow ? belowTop : aboveBottom - height;
-    top = Math.max(margin, Math.min(top, viewportHeight - height - margin));
+    top = Math.max(visibleTop + margin, Math.min(top, visibleBottom - height - margin));
     popup.style.top = `${top}px`;
     popup.style.visibility = 'visible';
   }
@@ -309,6 +332,14 @@
     closePopup();
   }, true);
   window.addEventListener('resize', () => closePopup());
+  if (window.visualViewport) {
+    const reposition = () => {
+      if (activeSelect && activePopup && activeSelect.isConnected) positionPopup(activeSelect, activePopup);
+      else closePopup();
+    };
+    window.visualViewport.addEventListener('resize', reposition);
+    window.visualViewport.addEventListener('scroll', reposition);
+  }
   document.addEventListener('scroll', (event) => {
     if (!activePopup || activePopup.contains(event.target)) return;
     // Keep the popup anchored while a sheet or the page scrolls into view.
