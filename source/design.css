@@ -31,7 +31,6 @@ html.booting .starfield { opacity: 1; }
 @media (max-width: 380px) {
   .mobile-topbar .brand-mark { width: 40px; height: 40px; border-radius: 13px; }
 }
-.bottom-nav { box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-rim); }
 .sheet { background-color: var(--glass-card-strong); }
 .sheet-foot { background: var(--glass-card-strong); }
 
@@ -55,33 +54,51 @@ html.booting .starfield { opacity: 1; }
 .smart-title p { font-size: 12px; line-height: 1.45; }
 .pill-engine {
   justify-self: start;
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   min-height: 32px;
   padding: 6px 10px;
   border-color: var(--border-strong);
   background: var(--surface-2);
   color: var(--text-soft);
 }
-.pill-engine > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+.pill-engine > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill-engine.is-ai { color: var(--violet); background: var(--violet-soft); border-color: var(--violet); }
 .smart-input-wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
   overflow: hidden;
-  border: 1.5px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
   background: var(--surface-2);
   box-shadow: inset 0 1px 0 var(--glass-rim);
 }
 .smart-input-wrap:focus-within { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 4px var(--primary-soft); }
 .smart-input-wrap.is-listening { border-color: var(--coral); background: var(--surface); box-shadow: 0 0 0 4px var(--coral-soft); }
 .smart-input-wrap textarea {
-  min-height: 82px;
-  padding: 14px 12px 10px 14px;
-  font-size: 14px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 96px;
+  padding: 14px 16px;
+  font-size: 16px;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
-.smart-input-actions { align-self: end; gap: 7px; padding: 8px; }
+.smart-input-actions {
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 10px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-glass);
+}
 .mic-btn { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border-color: var(--border-strong); }
 .send-btn { width: 42px; height: 40px; border-radius: 13px; }
 .smart-examples {
@@ -98,9 +115,10 @@ html.booting .starfield { opacity: 1; }
   .smart-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .pill-engine { justify-self: end; }
 }
-@media (max-width: 359px) {
-  .smart-input-wrap { grid-template-columns: minmax(0, 1fr); }
-  .smart-input-actions { padding-top: 0; }
+@media (min-width: 520px) {
+  .smart-input-wrap { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .smart-input-wrap textarea { min-height: 82px; font-size: 14px; }
+  .smart-input-actions { width: auto; min-height: 0; padding: 8px; border-top: 0; }
 }
 
 /* Keep every Smart Input action reachable with a fingertip. */
@@ -108,7 +126,7 @@ html.booting .starfield { opacity: 1; }
 @media (max-width: 519px), (pointer: coarse) {
   .smart-input-wrap { grid-template-columns: minmax(0, 1fr); touch-action: manipulation; }
   .smart-input-wrap textarea { min-height: 96px; font-size: 16px; resize: none; }
-  .smart-input-actions { min-height: 64px; padding: 0 8px 8px; }
+  .smart-input-actions { min-height: 60px; padding: 0 10px 10px; }
   .mic-btn, .send-btn { width: 48px; height: 48px; min-width: 48px; touch-action: manipulation; }
   .smart-examples { gap: 10px; }
   .example-chip { display: inline-flex; align-items: center; min-height: 48px; touch-action: manipulation; }
@@ -254,12 +272,15 @@ html.booting .starfield { opacity: 1; }
    The native select remains the value owner and keyboard fallback. */
 :root { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 html[data-theme="dark"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d2d0c9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.select-wrap { position: relative; min-width: 0; }
-.select-wrap > .ic {
-  position: absolute; left: 12px; top: 50%; z-index: 1;
-  width: 16px; height: 16px; color: var(--faint);
-  transform: translateY(-50%); pointer-events: none;
+.select-wrap {
+  position: relative; display: flex; align-items: center; min-width: 0;
 }
+.select-wrap > .ic {
+  position: static; left: auto; top: auto; z-index: auto;
+  flex: 0 0 16px; width: 16px; height: 16px; margin-left: 12px;
+  color: var(--faint); transform: none; pointer-events: none;
+}
+.select-wrap > .select-control { flex: 1 1 auto; min-width: 0; }
 .select-wrap > select:not(.select-enhanced),
 .select:not(.select-enhanced) {
   width: 100%; min-height: 48px; margin: 0; padding: 12px 40px 12px 14px;
@@ -273,7 +294,7 @@ html[data-theme="dark"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns
   cursor: pointer; touch-action: manipulation;
   transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
 }
-.select-wrap > select:not(.select-enhanced) { padding-left: 38px; }
+.select-wrap > .ic + select:not(.select-enhanced) { padding-left: 14px; }
 .select-wrap > select:not(.select-enhanced):focus,
 .select:not(.select-enhanced):focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
 .select-wrap > select:not(.select-enhanced):disabled,
@@ -305,8 +326,10 @@ select option, select optgroup { color: var(--text); background: var(--glass-fal
 .select-control:focus-within .select-control-face { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
 .select-control.is-disabled .select-control-face { opacity: .5; cursor: not-allowed; }
 .select-control.is-open .select-control-face { border-color: var(--primary); background: var(--primary-soft); }
-.select-wrap > .ic ~ .select-control .select-control-face { padding-left: 38px; }
-.select-wrap > .ic ~ .select-control .select-control-chevron { margin-right: 2px; }
+.select-control-face > .ic {
+  position: static; flex: 0 0 18px; width: 18px; height: 18px;
+  color: var(--faint); transform: none;
+}
 
 /* A touch device uses the visible face for the custom popup. The native select
    is still focusable by keyboard and remains available without JavaScript. */
@@ -370,18 +393,31 @@ html.touch-input .select-control > select.select-enhanced { pointer-events: none
 .page.is-swiping { transform: translateX(var(--swipe-offset, 0)); transition: none; }
 .smart-examples, .filter-chips { touch-action: pan-x pan-y; }
 
-/* Liquid Glass is reserved for the floating navigation layer. */
+/* Liquid Glass is reserved for the floating navigation layer. This is the
+   final cascade so older theme rules cannot accidentally make it opaque. */
 .bottom-nav {
   isolation: isolate;
   bottom: calc(12px + var(--vv-bottom-inset, 0px));
-  border-color: var(--glass-border);
-  background-color: var(--surface-glass);
-  background-image: linear-gradient(135deg, var(--glass-sheen), transparent 62%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-rim);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 82%, transparent);
+  background-color: color-mix(in srgb, var(--surface-glass) 76%, transparent);
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%),
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--surface) 18%, transparent));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    0 14px 34px rgba(0,0,0,.16),
+    0 1px 0 rgba(255,255,255,.28) inset,
+    0 0 0 1px rgba(0,0,0,.06);
   transition: transform .2s var(--motion-ease), opacity .2s ease, bottom .2s ease;
 }
+html[data-theme="dark"] .bottom-nav {
+  background-color: color-mix(in srgb, var(--surface-glass) 82%, transparent);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.06), transparent 58%);
+  box-shadow: 0 14px 34px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.nav-item { border-radius: 16px; }
+.nav-item.is-active { box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 2px 8px rgba(0,0,0,.06); }
 .nav-item { min-width: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .nav-ic-wrap { transition: background .18s ease, box-shadow .18s ease; }
 .nav-item.is-active .nav-ic-wrap { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--glass-rim); }

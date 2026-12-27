@@ -301,6 +301,10 @@
         syncSelect(select);
         return;
       }
+      const wrap = select.parentElement;
+      const leadingIcon = wrap
+        ? Array.from(wrap.children).find((child) => child.classList && child.classList.contains('ic'))
+        : null;
       const control = document.createElement('span');
       control.className = 'select-control';
       select.parentNode.insertBefore(control, select);
@@ -313,6 +317,12 @@
       label.textContent = selectedLabel(select);
       const chevron = document.createElement('span');
       chevron.className = 'select-control-chevron';
+      // Keep the leading icon inside the visible control. An absolutely
+      // positioned sibling can escape the field when themes or zoom change.
+      if (leadingIcon) {
+        leadingIcon.classList.add('select-control-icon');
+        face.append(leadingIcon);
+      }
       face.append(label, chevron);
       control.insertBefore(face, select);
       select.classList.add('select-enhanced');
