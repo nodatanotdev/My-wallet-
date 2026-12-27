@@ -5,10 +5,13 @@
   'use strict';
 
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const NAVIGATION_DISTANCE = 24;
+  const NAVIGATION_FADE_FROM = .35;
   const D = {
     press: 100,
     row: 200,
     quick: 220,
+    navigation: 220,
     balance: 250,
     update: 300,
     counter: 400,
@@ -201,9 +204,44 @@
   }
 
   /* ---------- Page navigation entrance ---------- */
-  // Animate the page shell rather than replaying every dashboard card. Swipes
-  // use a horizontal iOS-like curve; ordinary taps keep the subtle vertical entrance.
+  // Animate only the page shell for directional tab changes. The index-based
+  // direction is supplied by index.html; distance, fade, and timing stay here.
   let navigationDirection = 0;
+  const pageMotionAnimations = new WeakMap();
+
+  function cancelPageMotion(page) {
+    if (!page) return;
+    const active = pageMotionAnimations.get(page);
+    if (active) {
+      pageMotionAnimations.delete(page);
+      // Detach stale callbacks before cancellation so they cannot clean up a
+      // newer animation on the same page.
+      active.onfinish = null;
+      active.oncancel = null;
+      active.cancel();
+    }
+    // Also remove any untracked shell animation left by an interrupted render.
+    page.getAnimations().forEach((animation) => {
+      if (animation !== active) animation.cancel();
+    });
+    if (page.isConnected) {
+      page.dataset.pageMotion = 'idle';
+      page.style.willChange = '';
+    }
+  }
+
+  function finishPageMotion(page, animation) {
+    if (pageMotionAnimations.get(page) !== animation) return;
+    pageMotionAnimations.delete(page);
+    animation.onfinish = null;
+    animation.oncancel = null;
+    animation.cancel();
+    if (page.isConnected) {
+      page.dataset.pageMotion = 'idle';
+      page.style.willChange = '';
+    }
+  }
+
   function setNavigationDirection(direction) {
     navigationDirection = direction === 1 || direction === -1 ? direction : 0;
   }
@@ -211,28 +249,27 @@
     const currentPage = pageName(app);
     const previousPage = snapshot && snapshot.page;
     const direction = snapshot && snapshot.direction;
-    if (!previousPage || previousPage === currentPage || reduced() || document.hidden) return;
+    const horizontal = direction === 1 || direction === -1;
+    // Tab changes have one owner for page motion. Initial renders, same-page
+    // renders, and unknown directions intentionally do not animate.
+    if (!previousPage || previousPage === currentPage || !horizontal || reduced() || document.hidden) return;
     const page = app.querySelector('.page');
     if (!page || typeof page.animate !== 'function') return;
-    const horizontal = direction === 1 || direction === -1;
-    const from = horizontal ? `translateX(${direction * 100}%)` : 'translateY(10px)';
-    const to = horizontal ? 'translateX(0)' : 'translateY(0)';
+    cancelPageMotion(page);
+    const from = `translateX(${direction * NAVIGATION_DISTANCE}px)`;
     page.dataset.pageMotion = 'running';
-    page.dataset.pageDirection = horizontal ? String(direction) : 'vertical';
+    page.dataset.pageDirection = String(direction);
+    page.style.willChange = 'transform, opacity';
     const animation = page.animate([
-      { transform: from, opacity: horizontal ? .72 : 1 },
-      { transform: to, opacity: 1 }
+      { transform: from, opacity: NAVIGATION_FADE_FROM },
+      { transform: 'translateX(0)', opacity: 1 }
     ], {
-      duration: horizontal ? 320 : 220,
-      easing: horizontal ? 'cubic-bezier(.32, .72, 0, 1)' : EASE,
+      duration: D.navigation,
+      easing: EASE,
       fill: 'both'
     });
-    const finish = () => {
-      animation.onfinish = null;
-      animation.oncancel = null;
-      animation.cancel();
-      if (page.isConnected) page.dataset.pageMotion = 'idle';
-    };
+    pageMotionAnimations.set(page, animation);
+    const finish = () => finishPageMotion(page, animation);
     animation.onfinish = finish;
     animation.oncancel = finish;
   }
@@ -693,10 +730,7 @@
     });
     document.querySelectorAll('[data-donut-chart]').forEach((wrap) => finishDonut(wrap, wrap.__motionTarget || donutModel(wrap, false)));
     document.querySelectorAll('[data-breakdown-chart]').forEach(finishBreakdown);
-    document.querySelectorAll('.page[data-page-motion="running"]').forEach((page) => {
-      page.getAnimations().forEach((animation) => animation.cancel());
-      page.dataset.pageMotion = 'idle';
-    });
+    document.querySelectorAll('.page').forEach(cancelPageMotion);
     const home = document.querySelector('.home-page');
     if (home) home.dataset.dashboardReveal = 'complete';
   }
@@ -768,19 +802,17 @@
     });
   }
 
-  function springBack(page, offset) {
-    if (!page || reduced() || typeof page.animate !== 'function') return;
+  function settleSwipe(page, offset) {
+    if (!page || reduced() || typeof page.animate !== 'function' || !offset) return;
+    cancelPageMotion(page);
     page.dataset.pageMotion = 'settling';
+    page.style.willChange = 'transform';
     const animation = page.animate([
       { transform: `translateX(${offset}px)` },
       { transform: 'translateX(0)' }
-    ], { duration: 280, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'both' });
-    const finish = () => {
-      animation.onfinish = null;
-      animation.oncancel = null;
-      animation.cancel();
-      if (page.isConnected) page.dataset.pageMotion = 'idle';
-    };
+    ], { duration: D.navigation, easing: EASE, fill: 'both' });
+    pageMotionAnimations.set(page, animation);
+    const finish = () => finishPageMotion(page, animation);
     animation.onfinish = finish;
     animation.oncancel = finish;
   }
@@ -851,6 +883,9 @@
       if (Math.abs(dy) > Math.abs(dx)) { resetGesture(); return; }
       if (Math.abs(dx) < 10) return;
       gesture.horizontal = true;
+      // A drag takes ownership of the shell transform immediately. Cancel an
+      // entrance already in flight so drag and settling never stack WAAPI.
+      cancelPageMotion(gesture.page);
       gesture.main.classList.add('is-swiping');
       gesture.page.classList.add('is-swiping');
       if (gesture.nav) gesture.nav.classList.add('is-swiping');
@@ -892,10 +927,10 @@
       // Only the compatibility click from this gesture may be cancelled. A
       // later tap on the same control must remain a normal click.
       gesture.suppressClick = startTarget ? { target: startTarget, x: endX, y: endY, until: Date.now() + 500 } : null;
-      if (window.MyWalletMotion) window.MyWalletMotion.setNavigationDirection(dx < 0 ? 1 : -1);
+      // handleRoute() derives the final direction from the two tab indices.
       window.location.hash = `#/${nextPage}`;
     } else if (horizontal) {
-      springBack(page, offset);
+      settleSwipe(page, offset);
     }
   }, true);
   document.addEventListener('pointercancel', (event) => {
