@@ -2,7 +2,7 @@
 <html lang="id" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
   <title>MyWallet — Catatan Keuangan Pribadi</title>
   <meta name="description" content="MyWallet: catat pemasukan, pengeluaran, utang, dan piutang lewat ketikan atau suara. Smart Input AI, offline-first, data tersimpan di perangkatmu.">
   <meta name="theme-color" content="#f3f6f1">
@@ -374,19 +374,19 @@ html[data-theme="dark"] .mic-btn.is-listening { color: #2b0b08; }
 /* Toast */
 #toast-root { position: fixed; z-index: 200; left: 0; right: 0; bottom: calc(var(--nav-height) + 28px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; pointer-events: none; padding: 0 16px; }
 .toast {
-  pointer-events: auto; display: flex; align-items: center; gap: 12px;
+  pointer-events: none; visibility: hidden; display: flex; align-items: center; gap: 12px;
   max-width: min(460px, 100%); padding: 12px 14px 12px 16px; border-radius: 16px;
   background: #10241c; color: #f2f8f4; font-size: 13px; font-weight: 600; line-height: 1.4;
   box-shadow: 0 18px 44px rgba(0, 0, 0, .32);
   transform: translateY(18px) scale(.97); opacity: 0; transition: transform .25s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
 }
 html[data-theme="dark"] .toast { background: #e9f4ee; color: #12251d; }
-.toast.is-visible { transform: none; opacity: 1; }
+.toast.is-visible { visibility: visible; transform: none; opacity: 1; }
 .toast .toast-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: rgba(201, 242, 107, .18); color: var(--lime); flex: none; }
 html[data-theme="dark"] .toast .toast-ic { background: rgba(12, 122, 95, .12); color: var(--primary-strong); }
 .toast .toast-ic .ic { width: 15px; height: 15px; }
 .toast-msg { flex: 1; min-width: 0; }
-.toast-action { flex: none; font-size: 12.5px; font-weight: 800; color: var(--lime); padding: 6px 8px; border-radius: 8px; }
+.toast-action { flex: none; pointer-events: auto; font-size: 12.5px; font-weight: 800; color: var(--lime); padding: 6px 8px; border-radius: 8px; }
 html[data-theme="dark"] .toast-action { color: var(--primary-strong); }
 .toast-action:hover { background: rgba(255, 255, 255, .08); }
 
@@ -3567,8 +3567,8 @@ function smartCardHTML() {
     <div class="smart-input-wrap ${listening ? 'is-listening' : ''}">
       <textarea id="smart-text" rows="2" maxlength="500" placeholder="Contoh: beli nasi goreng 15rb pake cash" aria-label="Tulis transaksi dengan bahasa sehari-hari" ${loading ? 'disabled' : ''}>${esc(s.text)}</textarea>
       <div class="smart-input-actions">
-        <button type="button" class="mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${(!micSupported || loading) ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
-        <button type="button" class="send-btn" data-action="smart-submit" aria-label="Proses transaksi" title="Proses transaksi" ${loading || !s.text.trim() ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
+        <button type="button" class="mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
+        <button type="button" class="send-btn ${s.text.trim() ? '' : 'is-empty'}" data-action="smart-submit" aria-label="Proses transaksi" title="Proses transaksi" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
       </div>
     </div>
     <div id="smart-live-status">${listening ? `<div class="smart-voice-status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan transaksi, lalu tekan tombol berhenti.</span></div>` : ''}</div>
@@ -4761,7 +4761,12 @@ function updateSmartUI() {
 }
 function syncSmartSend() {
   const send = document.querySelector('#smart-card .send-btn');
-  if (send) send.disabled = state.smart.loading || !String(state.smart.text || '').trim();
+  if (!send) return;
+  const empty = !String(state.smart.text || '').trim();
+  // Keep the button tappable when empty so it can explain what to enter.
+  // Only an in-flight request disables it; this must match smartCardHTML().
+  send.disabled = state.smart.loading;
+  send.classList.toggle('is-empty', empty);
 }
 function setSmartText(text) {
   state.smart.text = String(text ?? '').slice(0, 500);
@@ -5472,15 +5477,30 @@ function handleAction(action, el) {
 
 function bindEvents() {
   document.addEventListener('click', (e) => {
-    const toastAction = e.target.closest('[data-toast-action]');
+    // Normalize SVG/text targets so action delegation also works in older WebViews.
+    const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+    if (!target) return;
+    const toastAction = target.closest('[data-toast-action]');
     if (toastAction) {
       const fn = toastActionHandler;
       hideToast();
       if (fn) fn();
       return;
     }
-    if (e.target && e.target.matches && e.target.matches('[data-backdrop]')) { closeModal(); return; }
-    const el = e.target.closest('[data-action]');
+    if (target.matches('[data-backdrop]')) { closeModal(); return; }
+    const smartWrap = target.closest('.smart-input-wrap');
+    if (smartWrap && !target.closest('button, input, textarea, select, a, label')) {
+      // A tap on the input chrome should focus the editor, not do nothing.
+      // Use click so the browser has already determined the original tap target.
+      const textarea = smartWrap.querySelector('#smart-text');
+      if (textarea && !textarea.disabled) {
+        try { textarea.focus({ preventScroll: true }); } catch (error) { textarea.focus(); }
+        const end = textarea.value.length;
+        try { textarea.setSelectionRange(end, end); } catch (error) { /* ignore */ }
+      }
+      return;
+    }
+    const el = target.closest('[data-action]');
     if (!el) return;
     if (el.disabled) return;
     handleAction(el.dataset.action, el, e);

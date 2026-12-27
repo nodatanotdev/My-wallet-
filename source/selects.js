@@ -51,20 +51,30 @@
   function positionPopup(select, popup) {
     const rect = select.getBoundingClientRect();
     const margin = 8;
+    const gap = 6;
     const viewportWidth = Math.max(160, window.innerWidth - margin * 2);
+    const viewportHeight = Math.max(160, window.innerHeight);
     const width = Math.max(140, Math.min(Math.max(rect.width, 180), viewportWidth));
     const left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
-    const maxHeight = Math.max(120, window.innerHeight - margin * 2);
+    const belowTop = rect.bottom + gap;
+    const aboveBottom = rect.top - gap;
+    const belowSpace = Math.max(0, viewportHeight - margin - belowTop);
+    const aboveSpace = Math.max(0, aboveBottom - margin);
+
+    // Measure the natural list first. A long category list must not become a
+    // full-screen overlay: doing so makes an outside tap select an option.
     popup.style.width = `${width}px`;
     popup.style.left = `${left}px`;
-    popup.style.maxHeight = `${maxHeight}px`;
+    popup.style.maxHeight = `${viewportHeight - margin * 2}px`;
     popup.style.visibility = 'hidden';
+    const naturalHeight = popup.offsetHeight;
+    const openBelow = naturalHeight <= belowSpace || belowSpace >= aboveSpace;
+    const available = openBelow ? belowSpace : aboveSpace;
+    const maxHeight = Math.max(48, Math.min(naturalHeight, available, viewportHeight - margin * 2));
+    popup.style.maxHeight = `${maxHeight}px`;
     const height = Math.min(popup.offsetHeight, maxHeight);
-    const below = rect.bottom + 6;
-    const above = rect.top - height - 6;
-    let top = below;
-    if (below + height > window.innerHeight - margin && above >= margin) top = above;
-    top = Math.max(margin, Math.min(top, window.innerHeight - height - margin));
+    let top = openBelow ? belowTop : aboveBottom - height;
+    top = Math.max(margin, Math.min(top, viewportHeight - height - margin));
     popup.style.top = `${top}px`;
     popup.style.visibility = 'visible';
   }
