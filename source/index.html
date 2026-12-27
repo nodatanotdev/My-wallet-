@@ -1309,10 +1309,10 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   outline-offset: 3px;
 }
 
-/* Loading / splash — 1.10 s visible + 0.38 s exit = about 1.48 s total. */
+/* Loading / splash — 2.00 s visible + 0.30 s exit = 2.30 s total. */
 .boot-splash {
   position: fixed; inset: 0; z-index: 400; display: grid; place-items: center;
-  padding: 24px; background: var(--splash-bg); transition: opacity .35s ease, visibility .35s ease;
+  padding: 24px; background: var(--splash-bg); transition: opacity .3s ease, visibility .3s ease;
 }
 .boot-splash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 .splash-card { display: flex; flex-direction: column; align-items: center; text-align: center; animation: splash-enter .45s cubic-bezier(.2, .7, .2, 1) both; }
@@ -1320,7 +1320,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 .splash-wordmark { margin-top: 18px; color: var(--text); font-size: 30px; font-weight: 800; letter-spacing: -.055em; }
 .splash-tagline { margin-top: 7px; color: var(--muted); font-size: 13px; }
 .splash-progress { display: block; width: 168px; height: 4px; margin-top: 28px; overflow: hidden; border-radius: 99px; background: var(--surface-3); }
-.splash-progress > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-strong)); transform: scaleX(0); transform-origin: left center; animation: mywallet-loading 1.1s cubic-bezier(.16, .8, .3, 1) forwards; }
+.splash-progress > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-strong)); transform: scaleX(0); transform-origin: left center; animation: mywallet-loading 2s cubic-bezier(.16, .8, .3, 1) forwards; }
 .splash-reference { margin-top: 18px; color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.4; letter-spacing: 0; text-decoration: none; }
 @keyframes mywallet-loading {
   0% { transform: scaleX(0); opacity: .65; }
@@ -1438,6 +1438,189 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .page, .preview-card, .splash-card, .sheet, .modal-backdrop { animation: none !important; }
     html { scroll-behavior: auto; }
   }
+
+  /* ============================================================
+     Focused refinement: readable glass, consistent controls and cards.
+     These overrides are intentionally last so the original theme stays intact.
+     ============================================================ */
+  :root {
+    --bg: #f3f5f9;
+    --bg-accent: #e7edf5;
+    --surface: rgba(255, 255, 255, .86);
+    --surface-2: rgba(244, 247, 252, .94);
+    --surface-3: #e4eaf3;
+    --surface-glass: rgba(255, 255, 255, .88);
+    --glass-card: rgba(255, 255, 255, .82);
+    --glass-card-strong: rgba(255, 255, 255, .94);
+    --glass-sheen: rgba(255, 255, 255, .68);
+    --glass-rim: rgba(255, 255, 255, .92);
+    --glass-border: rgba(133, 150, 174, .64);
+    --glass-fallback: #ffffff;
+    --border: rgba(133, 150, 174, .58);
+    --border-strong: #9aa8ba;
+    --starfield-opacity: .92;
+    --orb-color: rgba(166, 124, 45, .13);
+    --orb-color-2: rgba(112, 145, 190, .11);
+  }
+  html[data-theme="dark"] {
+    --starfield-opacity: .88;
+    --orb-color: rgba(224, 184, 95, .11);
+    --orb-color-2: rgba(131, 185, 219, .09);
+  }
+  body { background-color: var(--bg); }
+  .mobile-topbar, .sidebar, .bottom-nav, .card {
+    border-color: var(--glass-border);
+  }
+  .mobile-topbar { border-bottom: 1px solid var(--glass-border); }
+  .card, .stat-card, .date-group, .summary-tile, .snapshot-tile,
+  .welcome-card, .preview-card, .onboarding-card, .account-card {
+    background-image:
+      radial-gradient(circle at 100% 0%, var(--orb-color), transparent 42%),
+      radial-gradient(circle at 0% 100%, var(--orb-color-2), transparent 38%),
+      linear-gradient(135deg, var(--glass-sheen), transparent 48%);
+  }
+  .balance-card {
+    background-image:
+      radial-gradient(circle at 100% 0%, var(--orb-color), transparent 46%),
+      linear-gradient(135deg, var(--hero-from) 0%, var(--hero-mid) 52%, var(--hero-to) 100%);
+  }
+  /* Native selects keep their keyboard behavior; the chevron is a centered SVG. */
+  .select-wrap::after { content: none; }
+  .select-wrap select, .select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+  }
+  html[data-theme="dark"] .select-wrap select,
+  html[data-theme="dark"] .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d2d0c9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  select option, select optgroup { color: var(--text); background: var(--glass-fallback); }
+  .ic { line-height: 0; vertical-align: middle; }
+  .icon-btn .ic, .btn .ic, .nav-item .ic, .side-link .ic,
+  .type-option .ic, .cat-chip .ic, .seg-btn .ic {
+    display: block;
+    margin: 0;
+  }
+  .pill-engine { max-width: 190px; }
+  .pill-engine > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Account summaries and filters. */
+  .account-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .account-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 13px 14px;
+    text-align: left;
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    color: var(--text);
+    box-shadow: var(--shadow-xs);
+    transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+  .account-card:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: var(--shadow-sm); }
+  .account-card:active { transform: scale(.98); }
+  .account-card-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 12px;
+    background: var(--primary-soft);
+    color: var(--primary-ink);
+  }
+  .account-card-icon .ic { width: 18px; height: 18px; }
+  .account-card-copy { min-width: 0; flex: 1; }
+  .account-card-copy strong, .account-card-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-card-copy strong { font-size: 12px; }
+  .account-card-copy small { margin-top: 2px; color: var(--muted); font-size: 10px; }
+  .account-card-value { flex: none; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .account-filter { min-width: 0; }
+  .report-toolbar { flex-wrap: wrap; }
+  .report-account-select { flex: 1 1 180px; max-width: 260px; }
+  .filter-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* A true column chart supplements the existing animated category bars. */
+  .bar-chart {
+    margin: 4px 0 18px;
+    padding: 12px 10px 8px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface-2);
+    overflow-x: auto;
+  }
+  .bar-chart-columns {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(58px, 1fr);
+    align-items: end;
+    gap: 8px;
+    min-width: max-content;
+    height: 190px;
+    padding: 8px 4px 0;
+  }
+  .bar-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    height: 100%;
+    text-align: center;
+  }
+  .bar-column-value { min-height: 28px; color: var(--text-soft); font-size: 9px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .bar-column-track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 126px;
+    overflow: hidden;
+    border-radius: 9px 9px 4px 4px;
+    background: var(--surface-3);
+  }
+  .bar-column-fill {
+    width: 100%;
+    height: var(--bar-height, 0%);
+    min-height: 3px;
+    border-radius: 9px 9px 4px 4px;
+    background: var(--bar-color, var(--primary));
+  }
+  .bar-column-label { width: 100%; margin-top: 7px; color: var(--muted); font-size: 9px; line-height: 1.25; overflow-wrap: anywhere; }
+  .daily-chart-card { margin-top: 16px; }
+  .daily-chart-card .card-head { align-items: flex-start; }
+  .chart-data { margin: 0 0 14px; }
+  .chart-data summary { color: var(--primary-ink); cursor: pointer; font-size: 11px; font-weight: 700; }
+  .chart-data table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 11px; }
+  .chart-data th, .chart-data td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+  .chart-data th:last-child, .chart-data td:last-child { text-align: right; }
+  @media (max-width: 639px) {
+    .filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-selects .select-wrap:last-child { grid-column: 1 / -1; }
+    .report-account-select { max-width: none; }
+  }
+  @media (max-width: 480px) {
+    .bar-chart-columns { grid-auto-columns: minmax(54px, 1fr); gap: 6px; }
+    .bar-column-value { font-size: 8px; }
+    .bar-column-label { font-size: 8px; }
+  }
+  @media (max-width: 380px) {
+    .account-cards { grid-template-columns: 1fr; }
+    .account-card { padding: 11px 12px; }
+    .filter-selects { grid-template-columns: 1fr; }
+    .filter-selects .select-wrap:last-child { grid-column: auto; }
+    .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
+  }
   </style>
 </head>
 <body>
@@ -1533,8 +1716,8 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 'use strict';
 
 const APP_VERSION = '1.0.0';
-const SPLASH_VISIBLE_MS = 1100;
-const SPLASH_EXIT_MS = 380;
+const SPLASH_VISIBLE_MS = 2000;
+const SPLASH_EXIT_MS = 300;
 const splashStartedAt = window.__mywalletSplashStartedAt || Date.now();
 let splashHideScheduled = false;
 // Keep legacy data keys for a non-destructive MyWallet migration.
@@ -1546,7 +1729,7 @@ const PAGES = ['home', 'history', 'reports', 'settings'];
 
 /* ---------- Icons ---------- */
 function icon(name, cls = '', extra = '') {
-  return `<svg class="ic ${cls}" ${extra} aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  return `<svg class="ic ${cls}" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" ${extra} aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
 }
 
 function brandMark() {
@@ -1737,7 +1920,7 @@ const DEFAULT_SETTINGS = {
 };
 const PROVIDERS = {
   local: {
-    name: 'Parser Lokal', badge: 'Lokal · Offline', short: 'Lokal',
+    name: 'AI Input Local', badge: 'AI Input Local · Offline', short: 'AI Input Local',
     keyUrl: '', defaultModel: '', keyLabel: 'API Key', needsKey: false,
     hint: 'Gratis tanpa batas request dan bekerja offline. Cocok untuk kalimat sehari-hari yang sederhana. Tidak ada data yang dikirim ke mana pun.'
   },
@@ -1770,8 +1953,8 @@ const state = {
   settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
   storageMode: 'LocalStorage',
   smart: { text: '', listening: false, loading: false, preview: null, error: '', notice: '' },
-  history: { search: '', type: 'all', period: 'all', category: 'all', status: 'all', limit: 25 },
-  report: { monthKey: monthKeyOf(nowInitial), kind: 'expense' },
+  history: { search: '', type: 'all', period: 'all', category: 'all', status: 'all', account: 'all', limit: 25 },
+  report: { monthKey: monthKeyOf(nowInitial), kind: 'expense', account: 'all' },
   online: navigator.onLine !== false,
   installPrompt: null,
   deferredRender: false
@@ -1804,11 +1987,102 @@ function cashEffect(tx) {
   return 0;
 }
 function cashEffectLabel(tx) {
-  if (tx.type === 'income') return 'Kas masuk';
-  if (tx.type === 'expense') return 'Kas keluar';
-  if (tx.type === 'debt') return tx.status === 'unpaid' ? 'Kas masuk · belum lunas' : 'Utang lunas';
-  return tx.status === 'unpaid' ? 'Kas keluar · belum lunas' : 'Piutang lunas';
+  const account = accountInfoFor(tx);
+  const prefix = account.label;
+  if (tx.type === 'income') return `${prefix} masuk`;
+  if (tx.type === 'expense') return `${prefix} keluar`;
+  if (tx.type === 'debt') return tx.status === 'unpaid' ? `${prefix} masuk · belum lunas` : 'Utang lunas';
+  return tx.status === 'unpaid' ? `${prefix} keluar · belum lunas` : 'Piutang lunas';
 }
+
+/* ---------- Accounts: Cash is the legacy default; banks are named per transaction. ---------- */
+function cleanAccountName(value) {
+  return clampText(value, 60).replace(/\s+/g, ' ');
+}
+function readAccountFields(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const nested = source.account && typeof source.account === 'object' ? source.account : {};
+  let type = source.accountType || source.account_type || source.paymentMethod || source.payment_method || nested.accountType || nested.type;
+  let name = source.accountName || source.bankName || source.account_name || source.bank_name || nested.accountName || nested.bankName || nested.name;
+  const accountValue = typeof source.account === 'string' ? source.account : (typeof nested.account === 'string' ? nested.account : '');
+  if (!type && accountValue) {
+    if (/^(cash|tunai|kas)$/i.test(accountValue)) type = 'cash';
+    else if (/^bank$/i.test(accountValue)) type = 'bank';
+    else { type = 'bank'; name = name || accountValue; }
+  }
+  // A bankName without an explicit type is still a bank, not an accidental Cash record.
+  if (!type && name && !/^(cash|tunai|kas|bank)$/i.test(String(name).trim())) type = 'bank';
+  const normalizedType = String(type || '').toLowerCase();
+  const accountType = normalizedType === 'bank' ? 'bank' : 'cash';
+  if (!name && accountValue && accountType === 'bank' && !/^(bank|cash|tunai|kas)$/i.test(accountValue)) name = accountValue;
+  let bankName = accountType === 'bank' ? cleanAccountName(name || 'Bank') : '';
+  bankName = bankName.replace(/^bank\s+/i, '').trim() || 'Bank';
+  const accountName = accountType === 'bank' ? bankName : 'Cash';
+  return { accountType, accountName };
+}
+function accountInfoFor(tx) {
+  const fields = readAccountFields(tx || {});
+  const name = fields.accountName || (fields.accountType === 'bank' ? 'Bank' : 'Cash');
+  const key = fields.accountType === 'bank' ? `bank:${name.toLocaleLowerCase('id-ID')}` : 'cash';
+  const label = fields.accountType === 'bank' ? (name.toLowerCase() === 'bank' ? 'Bank' : `Bank ${name}`) : 'Cash';
+  return { ...fields, name, key, label };
+}
+function accountKeyFor(tx) { return accountInfoFor(tx).key; }
+function accountLabelFor(tx) { return accountInfoFor(tx).label; }
+function computeAccountSummaries(list = state.transactions) {
+  const map = new Map();
+  const ensure = (info) => {
+    if (!map.has(info.key)) map.set(info.key, {
+      key: info.key, type: info.accountType, name: info.name, label: info.label,
+      balance: 0, income: 0, expense: 0, debt: 0, receivable: 0, count: 0
+    });
+    return map.get(info.key);
+  };
+  ensure({ accountType: 'cash', name: 'Cash', key: 'cash', label: 'Cash' });
+  for (const tx of list) {
+    const info = accountInfoFor(tx);
+    const current = ensure(info);
+    current.count += 1;
+    current.balance += cashEffect(tx);
+    if (tx.type === 'income') current.income += tx.amount;
+    else if (tx.type === 'expense') current.expense += tx.amount;
+    else if (tx.type === 'debt' && tx.status === 'unpaid') current.debt += tx.amount;
+    else if (tx.type === 'receivable' && tx.status === 'unpaid') current.receivable += tx.amount;
+  }
+  return [...map.values()].sort((a, b) => {
+    if (a.type === 'cash' && b.type !== 'cash') return -1;
+    if (a.type !== 'cash' && b.type === 'cash') return 1;
+    return a.label.localeCompare(b.label, 'id');
+  });
+}
+function accountLabelForKey(key) {
+  if (!key || key === 'all') return 'Semua Akun';
+  const found = computeAccountSummaries().find((account) => account.key === key);
+  if (found) return found.label;
+  if (String(key).startsWith('bank:')) {
+    const name = String(key).slice(5);
+    return name === 'bank' ? 'Bank' : `Bank ${name}`;
+  }
+  return 'Cash';
+}
+function accountOptionsHTML(selected = 'all') {
+  const options = computeAccountSummaries().map((account) => `<option value="${esc(account.key)}" ${selected === account.key ? 'selected' : ''}>${esc(account.label)}</option>`).join('');
+  return `<option value="all" ${selected === 'all' ? 'selected' : ''}>Semua Akun</option>${options}`;
+}
+function accountCardsHTML() {
+  const hide = !!state.settings.hideBalance;
+  const accounts = computeAccountSummaries();
+  return `<div class="account-cards" aria-label="Saldo per akun">${accounts.map((account) => {
+    const value = hide ? 'Rp••••••••' : formatRp(account.balance);
+    const description = hide ? 'Saldo disembunyikan' : `Saldo ${formatRp(account.balance)}`;
+    return `<button type="button" class="account-card" data-action="account-filter" data-account="${esc(account.key)}" aria-label="Lihat transaksi ${esc(account.label)}. ${esc(description)}">
+      <span class="account-card-icon">${icon(account.type === 'bank' ? 'landmark' : 'wallet')}</span>
+      <span class="account-card-copy"><strong>${esc(account.label)}</strong><small>${account.type === 'bank' ? 'Rekening bank' : 'Uang tunai'}</small></span>
+      <span class="account-card-value">${esc(value)}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
 function getTx(id) { return state.transactions.find((t) => t.id === id) || null; }
 function txTitle(tx) {
   const isPartyType = tx.type === 'debt' || tx.type === 'receivable';
@@ -1864,6 +2138,7 @@ function sanitizeTx(raw) {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999999) return null;
   const allowed = CATEGORIES[type].map((c) => c.id);
   const category = allowed.includes(raw.category) ? raw.category : DEFAULT_CATEGORY[type];
+  const account = readAccountFields(raw);
   const created = raw.createdAt ? new Date(raw.createdAt) : new Date();
   const createdAt = Number.isNaN(created.getTime()) ? new Date().toISOString() : created.toISOString();
   const needsStatus = type === 'debt' || type === 'receivable';
@@ -1878,6 +2153,7 @@ function sanitizeTx(raw) {
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 80) : uid(),
     type, amount, category,
+    accountType: account.accountType, accountName: account.accountName,
     note: clampText(raw.note, 240),
     party: needsStatus ? clampText(raw.party, 60) : '',
     status, dueDate, settledAt, createdAt,
@@ -2252,11 +2528,62 @@ function detectType(low) {
 function detectCategory(low, type) {
   if (type === 'debt') return 'debt';
   if (type === 'receivable') return 'receivable';
-  const cats = CATEGORIES[type] || [];
-  for (const cat of cats) {
-    if (cat.keywords && cat.keywords.test(low)) return cat.id;
+  // Deterministic context rules use the same vocabulary as the manual category picker.
+  // This is intentionally local rule-based parsing, not a trained/model-generated claim.
+  let best = null;
+  let bestScore = 0;
+  for (const cat of (CATEGORIES[type] || [])) {
+    if (!cat.keywords || cat.id === DEFAULT_CATEGORY[type]) continue;
+    let score = 0;
+    try {
+      const matches = low.match(new RegExp(cat.keywords.source, 'g')) || [];
+      score = matches.length;
+    } catch (e) {
+      if (cat.keywords.test(low)) score = 1;
+    }
+    if (low.includes(cat.label.toLowerCase())) score += 2;
+    if (score > bestScore) { best = cat; bestScore = score; }
   }
-  return DEFAULT_CATEGORY[type];
+  return best ? best.id : DEFAULT_CATEGORY[type];
+}
+
+/* ---------- Local account context ---------- */
+const LOCAL_BANK_NAMES = {
+  bca: 'BCA', mandiri: 'Mandiri', bni: 'BNI', bri: 'BRI', btn: 'BTN',
+  cimb: 'CIMB Niaga', danamon: 'Danamon', permata: 'Permata', ocbc: 'OCBC',
+  bsi: 'BSI', seabank: 'SeaBank', jenius: 'Jenius', 'bank jago': 'Bank Jago',
+  jago: 'Bank Jago', 'bank neo': 'Bank Neo', neo: 'Bank Neo', aladin: 'Aladin Bank'
+};
+function displayAccountName(value) {
+  return String(value || '').trim().split(/\s+/).map((part) => capFirst(part)).join(' ');
+}
+function extractLocalAccount(low) {
+  if (/\b(?:cash|tunai|kas|uang\s+tunai)\b/.test(low)) {
+    return { accountType: 'cash', accountName: 'Cash', specified: true };
+  }
+  for (const [needle, name] of Object.entries(LOCAL_BANK_NAMES)) {
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`\\b${escaped}\\b`, 'i').test(low)) {
+      return { accountType: 'bank', accountName: name, specified: true };
+    }
+  }
+  // Generic names are accepted only when the text explicitly says bank/rekening/account.
+  const generic = /\b(?:bank|rekening|akun)\s+([a-z][a-z0-9&.-]*(?:\s+[a-z][a-z0-9&.-]*){0,2})/.exec(low);
+  if (generic) {
+    const tokens = nameTokens(generic[1]).filter((token) => !PARTY_STOP.has(token) && !/\d/.test(token));
+    const name = displayAccountName(tokens.slice(0, 3).join(' '));
+    if (name) return { accountType: 'bank', accountName: name, specified: true };
+  }
+  if (/\b(?:bank|rekening)\b/.test(low)) return { accountType: 'bank', accountName: 'Bank', specified: true };
+  return { specified: false };
+}
+function localAccountFields(low) {
+  const account = extractLocalAccount(low);
+  return {
+    accountType: account.accountType || 'cash',
+    accountName: account.accountName || 'Cash',
+    accountSpecified: !!account.specified
+  };
 }
 
 /* ---------- Party extraction ---------- */
@@ -2461,13 +2788,15 @@ function parseLocalSmart(text, now = new Date()) {
   const low = normalizeParseText(original);
   const hasFuture = /\b(?:besok|lusa|nanti|minggu\s+depan|bulan\s+depan|tahun\s+depan|akan)\b/.test(low);
   const settle = detectSettlement(low, hasFuture);
+  const account = localAccountFields(low);
   if (settle) {
     const dateInfo = extractDateInfo(low, now, settle.type, 'settle');
     return {
       action: 'settle', type: settle.type, amount: extractAmount(low) || 0,
       category: DEFAULT_CATEGORY[settle.type], note: makeLocalNote(original),
       party: extractSettlementParty(low), date: dateInfo.dateKey, createdAt: dateInfo.createdAt,
-      dueDate: null, engine: 'local'
+      dueDate: null, engine: 'local',
+      accountType: account.accountType, accountName: account.accountName, accountSpecified: account.accountSpecified
     };
   }
   const type = detectType(low);
@@ -2480,12 +2809,13 @@ function parseLocalSmart(text, now = new Date()) {
     action: 'create', type, amount, category, note: makeLocalNote(original), party,
     date: dateInfo.dateKey, createdAt: dateInfo.createdAt,
     dueDate: (type === 'debt' || type === 'receivable') ? dateInfo.dueDate : null,
-    engine: 'local'
+    engine: 'local',
+    accountType: account.accountType, accountName: account.accountName, accountSpecified: account.accountSpecified
   };
 }
 
 /* ============================================================
-   AI BYOK + unified parser
+   AI providers + unified parser
    ============================================================ */
 function providerDefaultModel(provider) { return (PROVIDERS[provider] && PROVIDERS[provider].defaultModel) || ''; }
 function isAIConfigured(ai) {
@@ -2532,6 +2862,8 @@ Skema:
   "category": string,
   "note": string,
   "party": string | null,
+  "account_type": "cash" | "bank" | null,
+  "account_name": string | null,
   "date": "YYYY-MM-DD",
   "due_date": "YYYY-MM-DD" | null
 }
@@ -2551,13 +2883,14 @@ Aturan:
   receivable: receivable
 - note: ringkasan singkat 3-10 kata dalam bahasa Indonesia, tanpa nominal.
 - party: nama orang/lembaga untuk debt/receivable; null jika tidak disebut. Selain debt/receivable, party selalu null.
+- account_type/account_name: isi hanya bila teks menyebut Cash/tunai atau nama bank/rekening. Gunakan cash/Cash untuk tunai; gunakan bank beserta nama bank (misalnya BCA, Mandiri). Null jika tidak disebut; jangan mengarang nama akun.
 - date: tanggal transaksi sesuai teks (kemarin, tadi, tanggal tertentu); default ${todayKey}.
 - due_date: hanya untuk debt/receivable bila ada jatuh tempo/besok/lusa/tanggal; selain itu null. Contoh "besok" = ${tomorrowKey}.
 - Jika teks tidak mengandung transaksi keuangan atau nominal tidak dapat ditentukan, balas {"error":"Nominal tidak terbaca"}.
 - Jika ada beberapa transaksi dalam satu kalimat, pilih transaksi utama yang nominalnya paling jelas.
 
 Contoh:
-"tadi beli nasi goreng 15rb pake cash" -> {"action":"create","type":"expense","amount":15000,"category":"food","note":"Beli nasi goreng","party":null,"date":"${todayKey}","due_date":null}
+"tadi beli nasi goreng 15rb pake cash" -> {"action":"create","type":"expense","amount":15000,"category":"food","note":"Beli nasi goreng","party":null,"account_type":"cash","account_name":"Cash","date":"${todayKey}","due_date":null}
 "Si Budi pinjam uang 50rb besok dibayar" -> {"action":"create","type":"receivable","amount":50000,"category":"receivable","note":"Budi pinjam uang","party":"Budi","date":"${todayKey}","due_date":"${tomorrowKey}"}
 "saya pinjam 100rb dari Andi" -> {"action":"create","type":"debt","amount":100000,"category":"debt","note":"Pinjam uang dari Andi","party":"Andi","date":"${todayKey}","due_date":null}
 "gaji masuk 5jt" -> {"action":"create","type":"income","amount":5000000,"category":"salary","note":"Gaji masuk","party":null,"date":"${todayKey}","due_date":null}
@@ -2669,7 +3002,7 @@ async function callProviderRaw(userText, ai, systemPrompt, opts = {}) {
 }
 
 async function testAIConnection(ai) {
-  if (ai.provider === 'local') return { ok: true, message: 'Parser lokal selalu siap — tidak perlu koneksi.' };
+  if (ai.provider === 'local') return { ok: true, message: 'AI Input Local selalu siap — tidak perlu koneksi.' };
   if (!isAIConfigured(ai)) throw new Error(ai.provider === 'custom' ? 'Isi Base URL dan nama model terlebih dahulu.' : 'API key belum diisi.');
   const result = await callProviderRaw('Balas hanya JSON: {"ok":true}', ai, 'Kamu adalah asisten tes koneksi. Balas HANYA JSON valid {"ok":true} tanpa penjelasan.', { maxTokens: 30 });
   if (result && result.ok === false) throw new Error('Penyedia AI menolak permintaan tes');
@@ -2694,6 +3027,10 @@ function normalizeParsed(raw, engine, now = new Date()) {
   if (!note) note = action === 'settle' ? (type === 'debt' ? 'Pelunasan utang' : 'Penerimaan piutang') : TYPE_META[type].label;
   let party = isDebtType ? clampText(raw.party == null ? '' : raw.party, 60) : '';
   if (/^(null|tidak ada|none|-)$/i.test(party)) party = '';
+  const accountValues = [raw.accountType, raw.account_type, raw.accountName, raw.account_name, raw.bankName, raw.bank_name, raw.paymentMethod, raw.payment_method, typeof raw.account === 'string' ? raw.account : ''];
+  const hasAccountFields = accountValues.some((value) => value != null && String(value).trim() && !/^(null|none|tidak ada|-)$/i.test(String(value).trim()));
+  const account = readAccountFields(raw);
+  const accountSpecified = typeof raw.accountSpecified === 'boolean' ? raw.accountSpecified : hasAccountFields;
   const todayKey = toDateKey(now);
   let dateKey = isValidDateKey(raw.date) ? raw.date : todayKey;
   let dueDate = null;
@@ -2715,6 +3052,7 @@ function normalizeParsed(raw, engine, now = new Date()) {
 
   const preview = {
     action, type, amount, category, note, party, date: dateKey, dueDate, createdAt,
+    accountType: account.accountType, accountName: account.accountName, accountSpecified,
     engine, target: null, error: '', warning: ''
   };
   if (action === 'settle') {
@@ -2731,6 +3069,11 @@ function resolveSettleTarget(p) {
   const all = state.transactions.filter((t) => t.type === p.type && t.status === 'unpaid');
   if (!all.length) return { target: null, error: `Belum ada catatan ${label} yang belum lunas.` };
   let list = all;
+  if (p.accountSpecified && (p.accountType || p.accountName)) {
+    const wanted = accountKeyFor(p);
+    list = list.filter((tx) => accountKeyFor(tx) === wanted);
+    if (!list.length) return { target: null, error: `Tidak ditemukan ${label} belum lunas pada akun ${accountLabelFor(p)}.` };
+  }
   const party = String(p.party || '').trim().toLowerCase();
   if (party) {
     list = list.filter((t) => {
@@ -2759,7 +3102,7 @@ async function parseSmartInput(text) {
   const now = new Date();
   const ai = state.settings.ai;
   if (ai.provider !== 'local' && !isAIConfigured(ai)) {
-    state.smart.notice = ai.provider === 'custom' ? 'Base URL dan model AI belum lengkap. Menggunakan parser lokal.' : 'API key AI belum diisi. Menggunakan parser lokal.';
+    state.smart.notice = ai.provider === 'custom' ? 'Base URL dan model AI belum lengkap. Menggunakan AI Input Local.' : 'API key AI belum diisi. Menggunakan AI Input Local.';
     return normalizeParsed(parseLocalSmart(text, now), 'local', now);
   }
   if (ai.provider !== 'local' && isAIConfigured(ai)) {
@@ -2769,7 +3112,7 @@ async function parseSmartInput(text) {
       state.smart.notice = '';
       return normalized;
     } catch (err) {
-      state.smart.notice = `AI (${PROVIDERS[ai.provider].short}) gagal: ${friendlyAiError(err)}. Beralih ke parser lokal.`;
+      state.smart.notice = `AI (${PROVIDERS[ai.provider].short}) gagal: ${friendlyAiError(err)}. Beralih ke AI Input Local.`;
       try {
         return normalizeParsed(parseLocalSmart(text, now), 'local', now);
       } catch (localErr) {
@@ -3010,6 +3353,7 @@ function goToHistory(opts = {}) {
   h.period = opts.period || 'all';
   h.category = opts.category || 'all';
   h.status = opts.status || 'all';
+  h.account = opts.account || 'all';
   h.limit = 25;
   navigate('history');
 }
@@ -3042,6 +3386,7 @@ function txItemHTML(tx, opts = {}) {
   if (showDate) metaParts.push(formatDateShortNoYear(new Date(tx.createdAt)));
   metaParts.push(formatTime(tx.createdAt));
   metaParts.push(isParty ? txTypeLabel(tx) : meta.label);
+  metaParts.push(accountLabelFor(tx));
   let duePart = '';
   if (isParty && tx.status === 'unpaid' && due) {
     const text = due.diff > 7 ? `Jatuh tempo ${due.label}` : due.label;
@@ -3087,11 +3432,11 @@ function balanceCardHTML(summary) {
   const monthly = computeSummary(state.transactions.filter((t) => monthKeyOf(new Date(t.createdAt)) === currentMonth));
   const net = monthly.income - monthly.expense;
   const netLabel = net === 0 ? 'Belum ada arus kas bulan ini' : `Arus kas bulan ini ${formatSignedRp(net)}`;
-  return `<article class="balance-card" aria-label="Ringkasan saldo kas">
+  return `<article class="balance-card" aria-label="Ringkasan saldo total">
     <div class="balance-top">
       <div>
-        <p class="balance-label">${icon('wallet')} Saldo Kas</p>
-        <p class="balance-sub">Kas tersedia saat ini</p>
+        <p class="balance-label">${icon('wallet')} Saldo Total</p>
+        <p class="balance-sub">Total Cash dan rekening bank</p>
       </div>
       <button class="icon-btn glass" data-action="toggle-balance" aria-label="${hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}" title="${hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}">${icon(hide ? 'eye-off' : 'eye')}</button>
     </div>
@@ -3131,7 +3476,7 @@ function refreshMicSupport() {
 
 function smartPreviewHTML(p) {
   if (!p) return '';
-  const engineName = p.engine === 'local' ? 'Parser Lokal' : PROVIDERS[p.engine].name;
+  const engineName = p.engine === 'local' ? 'AI Input Local' : PROVIDERS[p.engine].name;
   const closeBtn = `<button class="icon-btn xs" data-action="smart-cancel-preview" aria-label="Batalkan hasil">${icon('x')}</button>`;
   if (p.action === 'settle') {
     if (!p.target) {
@@ -3154,6 +3499,7 @@ function smartPreviewHTML(p) {
       </div>
       <dl class="preview-meta">
         <div><dt>Nominal</dt><dd>${formatRp(target.amount)}</dd></div>
+        <div><dt>Akun</dt><dd>${esc(accountLabelFor(target))}</dd></div>
         <div><dt>Tanggal lunas</dt><dd>${formatDateShort(fromDateKey(p.date) || new Date())}</dd></div>
         <div class="preview-note"><dt>Catatan</dt><dd>${esc(p.note)}</dd></div>
       </dl>
@@ -3177,6 +3523,7 @@ function smartPreviewHTML(p) {
     </div>
     <dl class="preview-meta">
       <div><dt>Tanggal</dt><dd>${esc(dateText)}</dd></div>
+      <div><dt>Akun</dt><dd>${esc(accountLabelFor(p))}</dd></div>
       <div><dt>Tipe</dt><dd>${esc(meta.label)}</dd></div>
       ${(p.type === 'debt' || p.type === 'receivable') ? `<div><dt>Nama pihak</dt><dd>${esc(p.party || 'Tanpa nama')}</dd></div><div><dt>Jatuh tempo</dt><dd>${esc(dueText || 'Tidak ada')}</dd></div>` : ''}
       <div class="preview-note"><dt>Catatan</dt><dd>${esc(p.note)}</dd></div>
@@ -3289,7 +3636,7 @@ function renderHomePage() {
     </div>
     ${welcomeHTML()}
     <div class="home-layout">
-      <div class="area-hero">${balanceCardHTML(summary)}</div>
+      <div class="area-hero">${balanceCardHTML(summary)}${accountCardsHTML()}</div>
       <div class="area-stats stats-grid">${statCardsHTML(summary)}</div>
       <div class="area-smart">${smartCardHTML()}</div>
       <div class="area-due">${dueCardHTML()}</div>
@@ -3314,6 +3661,7 @@ function normalizeHistoryFilters() {
   if (!['all', 'today', 'week', 'month'].includes(h.period)) h.period = 'all';
   if (!['all', 'unpaid', 'paid'].includes(h.status)) h.status = 'all';
   if (h.type === 'income' || h.type === 'expense') h.status = 'all';
+  if (h.account !== 'all' && !computeAccountSummaries().some((account) => account.key === h.account)) h.account = 'all';
   const allowedCats = h.type === 'all' ? Object.keys(CATEGORY_MAP) : CATEGORIES[h.type].map((c) => c.id);
   if (h.category !== 'all' && !allowedCats.includes(h.category)) h.category = 'all';
   h.search = String(h.search || '');
@@ -3328,6 +3676,7 @@ function filteredTransactions() {
   return sortTxDesc(state.transactions.filter((tx) => {
     if (h.type !== 'all' && tx.type !== h.type) return false;
     if (h.category !== 'all' && tx.category !== h.category) return false;
+    if (h.account !== 'all' && accountKeyFor(tx) !== h.account) return false;
     if (h.status !== 'all') {
       if (!(tx.type === 'debt' || tx.type === 'receivable')) return false;
       if (tx.status !== h.status) return false;
@@ -3335,7 +3684,7 @@ function filteredTransactions() {
     if (periodStart && new Date(tx.createdAt).getTime() < periodStart.getTime()) return false;
     if (tokens.length) {
       const cat = catForTx(tx);
-      const hay = [tx.note, tx.party, cat.label, txTypeLabel(tx), String(tx.amount), formatRp(tx.amount), TYPE_META[tx.type].label].join(' ').toLowerCase();
+      const hay = [tx.note, tx.party, cat.label, txTypeLabel(tx), accountLabelFor(tx), String(tx.amount), formatRp(tx.amount), TYPE_META[tx.type].label].join(' ').toLowerCase();
       for (const tok of tokens) {
         // Cocokkan di awal kata (mis. "andi" cocok dengan "Andi", tetapi tidak dengan "landing").
         if (!new RegExp('(?:^|[^a-z0-9])' + escapeRegExp(tok)).test(hay)) return false;
@@ -3426,6 +3775,7 @@ function renderHistoryPage() {
         ${typeChip('receivable', 'Piutang', 'var(--blue)')}
       </div>
       <div class="filter-selects">
+        <div class="select-wrap account-filter">${icon('wallet')}<select id="history-account" data-change="history-account" aria-label="Filter akun">${accountOptionsHTML(h.account)}</select></div>
         <div class="select-wrap">${icon('receipt')}<select id="history-category" data-change="history-category" aria-label="Filter kategori">${categoryOptionsHTML(h.type, h.category)}</select></div>
         <div class="select-wrap">${icon('check-circle')}<select id="history-status" data-change="history-status" aria-label="Filter status pelunasan" ${statusDisabled ? 'disabled title="Pilih tipe Utang, Piutang, atau Semua untuk memfilter status"' : ''}>
           <option value="all" ${h.status === 'all' ? 'selected' : ''}>Semua Status</option>
@@ -3447,8 +3797,12 @@ function renderHistoryPage() {
 /* ============================================================
    Reports page
    ============================================================ */
-function reportTransactions(monthKey) {
-  return state.transactions.filter((tx) => monthKeyOf(new Date(tx.createdAt)) === monthKey);
+function reportTransactions(monthKey, account = state.report.account || 'all') {
+  return state.transactions.filter((tx) => {
+    if (monthKeyOf(new Date(tx.createdAt)) !== monthKey) return false;
+    if (account !== 'all' && accountKeyFor(tx) !== account) return false;
+    return true;
+  });
 }
 function categoryTotals(list, kind) {
   const map = new Map();
@@ -3510,7 +3864,7 @@ function reportsChartHTML(list, kind) {
       <span class="legend-pct">${pctLabel(e.amount, total)}</span>
     </div>`).join('');
   const emptyCopy = entries.length ? '' : `<p class="muted" style="font-size:12.5px;line-height:1.6;text-align:center;flex:1">Belum ada ${kindLabel.toLowerCase()} pada bulan ini. Tambahkan transaksi, atau pilih bulan lain.</p>`;
-  return `<section class="card chart-card chart-composition" data-chart="composition" data-kind="${kind}" data-month="${monthKey}" aria-label="Komposisi ${kindLabel}">${head}
+  return `<section class="card chart-card chart-composition" data-chart="composition" data-kind="${kind}" data-month="${monthKey}" data-account="${esc(state.report.account || 'all')}" aria-label="Komposisi ${kindLabel}">${head}
     <div class="donut-layout">
       <div class="donut-wrap" data-donut-chart data-chart-key="composition" data-total="${total}">
         <div class="donut" style="--donut-bg:var(--surface-3)"><svg class="donut-svg" viewBox="0 0 180 180" aria-hidden="true"><g class="donut-segments" transform="rotate(-90 90 90)">${segments}</g></svg></div>
@@ -3530,7 +3884,7 @@ function reportsBreakdownHTML(list, kind) {
     <div><h2 class="card-title">Rincian Kategori</h2><p class="card-desc">${entries.length ? `${entries.length} kategori · ${formatRp(total)}` : 'Belum ada data pada bulan ini.'}</p></div>
   </div>`;
   if (!entries.length) {
-    return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" aria-label="Rincian kategori">${head}
+    return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" data-account="${esc(state.report.account || 'all')}" aria-label="Rincian kategori">${head}
       <div class="empty-mini"><span class="empty-mini-ic">${icon(kind === 'expense' ? 'receipt' : 'wallet')}</span><strong>Belum ada ${kindLabel.toLowerCase()}</strong><span>Rincian per kategori akan muncul setelah ada transaksi di bulan ini.</span></div>
     </section>`;
   }
@@ -3547,24 +3901,80 @@ function reportsBreakdownHTML(list, kind) {
       <div class="breakdown-bar"><div class="breakdown-fill" data-target-width="${width}" style="width:${width}%;background:${e.cat.color}"></div></div>
     </div>`;
   }).join('');
-  return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" aria-label="Rincian kategori">${head}<div class="breakdown-list" data-breakdown-chart data-chart-key="breakdown">${rows}</div>
+  return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" data-account="${esc(state.report.account || 'all')}" aria-label="Rincian kategori">${head}<div class="breakdown-list" data-breakdown-chart data-chart-key="breakdown">${rows}</div>
     <div class="report-note">${icon('info')}<span>Persentase dihitung dari total ${kindLabel.toLowerCase()} bulan ini. Pokok pinjaman (utang/piutang) tidak dihitung sebagai pemasukan atau pengeluaran.</span></div>
+  </section>`;
+}
+
+function formatChartAmount(value) {
+  const amount = Math.round(Number(value) || 0);
+  if (Math.abs(amount) >= 1000000000) return `Rp${(amount / 1000000000).toFixed(1).replace(/\.0$/, '')}m`;
+  if (Math.abs(amount) >= 1000000) return `Rp${(amount / 1000000).toFixed(1).replace(/\.0$/, '')}jt`;
+  if (Math.abs(amount) >= 1000) return `Rp${Math.round(amount / 1000)}rb`;
+  return formatRp(amount);
+}
+function reportsDailyChartHTML(list, kind) {
+  const monthKey = state.report.monthKey;
+  const account = state.report.account || 'all';
+  const kindLabel = kind === 'expense' ? 'Pengeluaran' : 'Pemasukan';
+  const totals = new Map();
+  for (const tx of list) {
+    if (tx.type !== kind) continue;
+    const day = dateKeyOfISO(tx.createdAt);
+    totals.set(day, (totals.get(day) || 0) + tx.amount);
+  }
+  const entries = [...totals.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const total = entries.reduce((sum, entry) => sum + entry[1], 0);
+  const accountText = account === 'all' ? 'semua akun' : accountLabelForKey(account);
+  const head = `<div class="card-head">
+    <div><h2 class="card-title">Arus Harian</h2><p class="card-desc">${esc(formatMonthLabel(monthKey))} · ${esc(kindLabel)} · ${esc(accountText)}</p></div>
+    <span class="badge ${kind === 'expense' ? 'badge-danger' : 'badge-success'}">${formatRp(total)}</span>
+  </div>`;
+  const chartAttrs = `data-chart="daily" data-kind="${kind}" data-month="${monthKey}" data-account="${esc(account)}" data-daily-chart data-total="${total}"`;
+  if (!entries.length) {
+    return `<section class="card chart-card daily-chart-card" ${chartAttrs} aria-label="Grafik batang harian ${kindLabel}">${head}<div class="empty-mini"><span class="empty-mini-ic">${icon('chart')}</span><strong>Belum ada ${kindLabel.toLowerCase()}</strong><span>Grafik harian akan muncul setelah ada transaksi yang cocok dengan filter ini.</span></div></section>`;
+  }
+  const max = Math.max(...entries.map((entry) => entry[1]), 1);
+  const columns = entries.map(([day, amount]) => {
+    const height = Math.max(3, Math.round((amount / max) * 100));
+    const date = fromDateKey(day) || new Date(day + 'T12:00:00');
+    const label = formatDateShortNoYear(date);
+    const fullLabel = `${label}: ${formatRp(amount)}`;
+    return `<div class="bar-column" title="${esc(fullLabel)}">
+      <span class="bar-column-value">${esc(formatChartAmount(amount))}</span>
+      <span class="bar-column-track"><span class="bar-column-fill" style="--bar-height:${height}%;--bar-color:${kind === 'expense' ? 'var(--coral)' : 'var(--green)'}"></span></span>
+      <span class="bar-column-label">${esc(label)}</span>
+    </div>`;
+  }).join('');
+  const rows = entries.map(([day, amount]) => {
+    const date = fromDateKey(day) || new Date(day + 'T12:00:00');
+    return `<tr><th scope="row">${esc(formatDateLong(date))}</th><td>${formatRp(amount)}</td></tr>`;
+  }).join('');
+  const aria = `Grafik batang harian ${kindLabel.toLowerCase()} ${formatMonthLabel(monthKey)} untuk ${accountText}. ${entries.length} hari dengan transaksi. Data lengkap tersedia pada tabel di bawah grafik.`;
+  return `<section class="card chart-card daily-chart-card" ${chartAttrs} aria-label="Grafik batang harian ${kindLabel}">${head}
+    <div class="bar-chart" role="img" aria-label="${esc(aria)}"><div class="bar-chart-columns" aria-hidden="true">${columns}</div></div>
+    <details class="chart-data"><summary>Lihat data harian</summary><table><caption class="sr-only">Data ${esc(kindLabel.toLowerCase())} harian ${esc(formatMonthLabel(monthKey))}</caption><thead><tr><th scope="col">Tanggal</th><th scope="col">Nominal</th></tr></thead><tbody>${rows}</tbody></table></details>
   </section>`;
 }
 
 function renderReportsPage() {
   const monthKey = state.report.monthKey;
   const kind = state.report.kind;
-  const list = reportTransactions(monthKey);
+  let account = state.report.account || 'all';
+  if (account !== 'all' && !computeAccountSummaries().some((item) => item.key === account)) {
+    account = 'all';
+    state.report.account = 'all';
+  }
+  const list = reportTransactions(monthKey, account);
   const monthly = computeSummary(list);
   const net = monthly.income - monthly.expense;
   const nowMonth = monthKeyOf(new Date());
-  const snapshot = computeSummary(state.transactions);
+  const snapshot = computeSummary(account === 'all' ? state.transactions : state.transactions.filter((tx) => accountKeyFor(tx) === account));
   const tile = (tone, ic, label, value, cls = '', counterKey = '', counterFormat = 'rp') => `<div class="summary-tile tone-${tone}">
       <div class="summary-tile-head">${icon(ic)}<span>${label}</span></div>
       <div class="summary-tile-value ${cls}" ${counterKey ? `data-counter-key="${counterKey}" data-counter-value="${counterKey === 'report-net' ? net : (tone === 'green' ? monthly.income : monthly.expense)}" data-counter-format="${counterFormat}" data-counter-label="${label}"` : ''}>${value}</div>
     </div>`;
-  return `<section class="page reports-page" data-page="reports" data-report-month="${monthKey}" data-report-kind="${kind}" aria-label="Laporan keuangan">
+  return `<section class="page reports-page" data-page="reports" data-report-month="${monthKey}" data-report-kind="${kind}" data-report-account="${esc(account)}" aria-label="Laporan keuangan">
     <div class="page-head">
       <div>
         <p class="eyebrow">${icon('chart', 'ic-xs')} Ringkasan bulanan</p>
@@ -3578,6 +3988,7 @@ function renderReportsPage() {
         <span class="month-label" aria-live="polite">${esc(formatMonthLabel(monthKey))}</span>
         <button class="icon-btn" data-action="report-next" aria-label="Bulan berikutnya" title="Bulan berikutnya">${icon('chevron-right')}</button>
       </div>
+      <div class="select-wrap report-account-select">${icon('wallet')}<select id="report-account" data-change="report-account" aria-label="Filter akun laporan">${accountOptionsHTML(account)}</select></div>
       <button class="btn btn-ghost btn-sm" data-action="report-current" ${monthKey === nowMonth ? 'disabled' : ''} title="${monthKey === nowMonth ? 'Sedang menampilkan bulan ini' : 'Kembali ke bulan ini'}">${icon('calendar')} Bulan ini</button>
     </div>
     <div class="report-summary">
@@ -3589,6 +4000,7 @@ function renderReportsPage() {
       ${reportsChartHTML(list, kind)}
       ${reportsBreakdownHTML(list, kind)}
     </div>
+    ${reportsDailyChartHTML(list, kind)}
     <div class="debt-snapshot" aria-label="Posisi utang dan piutang aktif">
       <div class="snapshot-tile tone-amber">
         <span class="snapshot-ic">${icon('landmark')}</span>
@@ -3626,12 +4038,12 @@ function aiFieldsHTML(ai) {
   const options = Object.keys(PROVIDERS).map((id) => `<option value="${id}" ${provider === id ? 'selected' : ''}>${esc(PROVIDERS[id].name)}</option>`).join('');
   let banner;
   if (provider === 'local') {
-    banner = `<div class="provider-active is-local">${icon('shield-check')}<span>Parser Lokal aktif — gratis tanpa batas request dan bekerja offline.</span></div>`;
+    banner = `<div class="provider-active is-local">${icon('shield-check')}<span>AI Input Local aktif — gratis tanpa batas request dan bekerja offline.</span></div>`;
   } else if (configured) {
     banner = `<div class="provider-active is-ai">${icon('sparkles')}<span>${esc(p.name)} aktif untuk Smart Input${provider === 'custom' ? ' (OpenAI compatible)' : ''}.</span></div>`;
   } else {
     const missing = provider === 'custom' ? 'Base URL dan nama model' : 'API key';
-    banner = `<div class="provider-active">${icon('alert-circle')}<span>${esc(p.name)} belum aktif — isi ${missing}. Smart Input sementara memakai parser lokal.</span></div>`;
+    banner = `<div class="provider-active">${icon('alert-circle')}<span>${esc(p.name)} belum aktif — isi ${missing}. Smart Input sementara memakai AI Input Local.</span></div>`;
   }
   let fields = '';
   if (provider !== 'local') {
@@ -3669,9 +4081,9 @@ function aiFieldsHTML(ai) {
       <button type="button" class="btn btn-ghost" data-action="ai-test">${icon('sparkles')} Tes Koneksi</button>
     </div>`;
   return `<div class="field">
-      <label class="field-label" for="ai-provider"><span>Penyedia AI (BYOK)</span></label>
+      <label class="field-label" for="ai-provider"><span>Penyedia AI</span></label>
       <select class="select" id="ai-provider" data-change="ai-provider">${options}</select>
-      <span class="field-hint">Pakai API key milikmu sendiri. Tanpa batas request dari MyWallet — kuota mengikuti penyedia yang dipilih.</span>
+      <span class="field-hint">Pilih AI Input Local atau provider AI yang Anda gunakan. API key tetap disimpan hanya di perangkat ini.</span>
     </div>
     ${banner}
     <div class="ai-provider-hint">${icon('info')}<div><strong>${esc(p.name)}.</strong> ${esc(p.hint)}</div></div>
@@ -3757,7 +4169,7 @@ function renderSettingsPage() {
       <section class="card settings-card" aria-label="Smart Input AI">
         <div class="settings-card-head">
           <span class="settings-head-ic is-ai">${icon('sparkles')}</span>
-          <div><h2 class="settings-title">Smart Input — Mesin AI</h2><p class="settings-desc">Parser lokal selalu tersedia dan tanpa batas. Tambahkan API key sendiri untuk memahami kalimat yang lebih bebas.</p></div>
+          <div><h2 class="settings-title">Smart Input — Mesin AI</h2><p class="settings-desc">AI Input Local selalu tersedia dan tanpa batas. Tambahkan API key sendiri untuk memahami kalimat yang lebih bebas.</p></div>
         </div>
         <div id="ai-fields">${aiFieldsHTML(ai)}</div>
       </section>
@@ -3934,6 +4346,7 @@ function startNewForm(prefill = null) {
   const todayKey = toDateKey(new Date());
   const form = {
     id: null, type: 'expense', amount: '', category: 'food', note: '', party: '',
+    accountType: 'cash', accountName: 'Cash',
     date: todayKey, time: nowTimeValue(), dueDate: '', status: 'unpaid',
     createdAt: null, error: '', amountError: false
   };
@@ -3941,6 +4354,9 @@ function startNewForm(prefill = null) {
     const type = TYPES.includes(prefill.type) ? prefill.type : 'expense';
     const isParty = type === 'debt' || type === 'receivable';
     form.type = type;
+    const account = readAccountFields(prefill);
+    form.accountType = account.accountType;
+    form.accountName = account.accountName;
     form.amount = prefill.amount > 0 ? formatNumber(prefill.amount) : '';
     form.category = isParty ? defaultCategoryFor(type) : getCategory(type, prefill.category).id;
     form.note = clampText(prefill.note || '', 240);
@@ -3954,9 +4370,11 @@ function startNewForm(prefill = null) {
   return form;
 }
 function startEditForm(tx) {
+  const account = readAccountFields(tx);
   const isParty = tx.type === 'debt' || tx.type === 'receivable';
   return {
     id: tx.id, type: tx.type, amount: formatNumber(tx.amount),
+    accountType: account.accountType, accountName: account.accountName,
     category: isParty ? defaultCategoryFor(tx.type) : getCategory(tx.type, tx.category).id,
     note: tx.note || '', party: isParty ? (tx.party || '') : '',
     date: dateKeyOfISO(tx.createdAt), time: timeInputFromISO(tx.createdAt),
@@ -3965,9 +4383,31 @@ function startEditForm(tx) {
   };
 }
 
+function syncTxAccountFields() {
+  if (!txForm) return;
+  const isBank = txForm.accountType === 'bank';
+  const field = document.getElementById('tx-account-name-field');
+  const input = document.getElementById('tx-account-name');
+  if (field) field.hidden = !isBank;
+  if (input) {
+    input.required = isBank;
+    if (!isBank) input.value = '';
+    else if (input.value === 'Cash') input.value = '';
+  }
+}
+function changeTxAccountType(value) {
+  if (!txForm) return;
+  const previous = txForm.accountType;
+  txForm.accountType = value === 'bank' ? 'bank' : 'cash';
+  if (txForm.accountType === 'cash') txForm.accountName = 'Cash';
+  else if (previous !== 'bank') txForm.accountName = '';
+  syncTxAccountFields();
+}
+
 function txFormBodyHTML() {
   const f = txForm;
   const isParty = f.type === 'debt' || f.type === 'receivable';
+  const formAccountLabel = accountLabelFor({ accountType: f.accountType, accountName: f.accountName });
   const errHTML = f.error ? `<div class="form-error" role="alert">${icon('alert-circle')}<span>${esc(f.error)}</span></div>` : '';
   const typeBtn = (type) => {
     const meta = TYPE_META[type];
@@ -3977,8 +4417,8 @@ function txFormBodyHTML() {
   let dynamic = '';
   if (isParty) {
     const noteText = f.type === 'debt'
-      ? 'Uang pinjaman menambah <strong>saldo kas</strong> dan tercatat sebagai <strong>utang belum lunas</strong> sampai kamu menandainya lunas.'
-      : 'Uang yang kamu pinjamkan mengurangi <strong>saldo kas</strong> dan tercatat sebagai <strong>piutang belum lunas</strong> sampai dibayar balik.';
+      ? `Uang pinjaman menambah <strong>saldo ${esc(formAccountLabel)}</strong> dan tercatat sebagai <strong>utang belum lunas</strong> sampai kamu menandainya lunas.`
+      : `Uang yang kamu pinjamkan mengurangi <strong>saldo ${esc(formAccountLabel)}</strong> dan tercatat sebagai <strong>piutang belum lunas</strong> sampai dibayar balik.`;
     dynamic += `<div class="party-note" data-type="${f.type}">${icon(TYPE_META[f.type].icon)}<span>${noteText}</span></div>
       <div class="field">
         <label class="field-label" for="tx-party"><span>Nama Pihak</span><span class="optional">${f.type === 'debt' ? 'pemberi pinjaman' : 'peminjam'}</span></label>
@@ -4003,8 +4443,25 @@ function txFormBodyHTML() {
       <div class="cat-grid" role="group" aria-label="Pilih kategori">${cats}</div>
     </div>`;
   }
+  const accountFields = `<div class="field account-field">
+    <div class="form-row">
+      <div class="field">
+        <label class="field-label" for="tx-account-type"><span>Akun</span></label>
+        <div class="select-wrap"><select class="select" id="tx-account-type" data-input="tx-account-type" data-change="tx-account-type" aria-label="Pilih akun transaksi">
+          <option value="cash" ${f.accountType !== 'bank' ? 'selected' : ''}>Cash (tunai)</option>
+          <option value="bank" ${f.accountType === 'bank' ? 'selected' : ''}>Bank</option>
+        </select></div>
+      </div>
+      <div class="field" id="tx-account-name-field" ${f.accountType === 'bank' ? '' : 'hidden'}>
+        <label class="field-label" for="tx-account-name"><span>Nama Bank</span></label>
+        <input class="input" id="tx-account-name" type="text" maxlength="60" value="${esc(f.accountType === 'bank' ? f.accountName : '')}" placeholder="Contoh: BCA, Mandiri" autocomplete="off" data-input="tx-account-name" ${f.accountType === 'bank' ? 'required' : ''}>
+      </div>
+    </div>
+    <span class="field-hint">Pilih Cash atau Bank. Saldo dihitung terpisah untuk setiap nama bank.</span>
+  </div>`;
   return `${errHTML}
     <div class="type-selector" role="group" aria-label="Tipe transaksi">${TYPES.map(typeBtn).join('')}</div>
+    ${accountFields}
     <div class="amount-box ${f.amountError ? 'has-error' : ''}" id="tx-amount-box">
       <span class="currency">Rp</span>
       <input id="tx-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(f.amount)}" aria-label="Nominal dalam rupiah">
@@ -4069,6 +4526,11 @@ function saveTxFromForm() {
   const dateEl = document.getElementById('tx-date');
   const timeEl = document.getElementById('tx-time');
   const dueEl = document.getElementById('tx-due-date');
+  const accountTypeEl = document.getElementById('tx-account-type');
+  const accountNameEl = document.getElementById('tx-account-name');
+  if (accountTypeEl) txForm.accountType = accountTypeEl.value === 'bank' ? 'bank' : 'cash';
+  if (accountNameEl && txForm.accountType === 'bank') txForm.accountName = accountNameEl.value;
+  if (txForm.accountType === 'cash') txForm.accountName = 'Cash';
   if (noteEl) txForm.note = noteEl.value;
   if (partyEl) txForm.party = partyEl.value;
   if (dateEl) txForm.date = dateEl.value;
@@ -4084,6 +4546,8 @@ function saveTxFromForm() {
   if (!Number.isFinite(amount) || amount <= 0) return fail('Nominal wajib diisi dan harus lebih dari Rp0.', true);
   if (amount > 9999999999999) return fail('Nominal terlalu besar. Maksimal Rp9.999.999.999.999.', true);
   if (!isValidDateKey(txForm.date)) return fail('Tanggal transaksi tidak valid.');
+  if (txForm.accountType === 'bank' && !cleanAccountName(txForm.accountName)) return fail('Nama bank wajib diisi.');
+  const account = readAccountFields({ accountType: txForm.accountType, accountName: txForm.accountName });
   const isParty = txForm.type === 'debt' || txForm.type === 'receivable';
   if (isParty && txForm.dueDate && !isValidDateKey(txForm.dueDate)) return fail('Tanggal jatuh tempo tidak valid.');
   const cat = getCategory(txForm.type, txForm.category);
@@ -4100,6 +4564,7 @@ function saveTxFromForm() {
     if (isPaid) settledAt = wasPaid && prev.settledAt ? prev.settledAt : nowISO;
     const updated = sanitizeTx({
       id: prev.id, type: txForm.type, amount, category: cat.id,
+      accountType: account.accountType, accountName: account.accountName,
       note: clampText(txForm.note, 240), party: isParty ? clampText(txForm.party, 60) : '',
       status: isParty ? (isPaid ? 'paid' : 'unpaid') : null,
       dueDate: isParty ? (txForm.dueDate || null) : null,
@@ -4117,6 +4582,7 @@ function saveTxFromForm() {
   const isPaid = isParty && txForm.status === 'paid';
   const tx = sanitizeTx({
     id: uid(), type: txForm.type, amount, category: cat.id,
+    accountType: account.accountType, accountName: account.accountName,
     note: clampText(txForm.note, 240), party: isParty ? clampText(txForm.party, 60) : '',
     status: isParty ? (isPaid ? 'paid' : 'unpaid') : null,
     dueDate: isParty ? (txForm.dueDate || null) : null,
@@ -4134,16 +4600,17 @@ function saveTxFromForm() {
 /* ---------- Detail modal ---------- */
 function cashExplanation(tx) {
   const amount = formatRp(tx.amount);
-  if (tx.type === 'income') return { cls: 'is-success', ic: 'check-circle', text: `Transaksi ini menambah saldo kas sebesar ${amount}.` };
-  if (tx.type === 'expense') return { cls: 'is-danger', ic: 'arrow-up-right', text: `Transaksi ini mengurangi saldo kas sebesar ${amount}.` };
+  const accountLabel = accountLabelFor(tx);
+  if (tx.type === 'income') return { cls: 'is-success', ic: 'check-circle', text: `Transaksi ini menambah saldo ${accountLabel} sebesar ${amount}.` };
+  if (tx.type === 'expense') return { cls: 'is-danger', ic: 'arrow-up-right', text: `Transaksi ini mengurangi saldo ${accountLabel} sebesar ${amount}.` };
   if (tx.type === 'debt') {
     return tx.status === 'paid'
-      ? { cls: 'is-success', ic: 'check-circle', text: `Utang ini sudah lunas. Saldo kas sudah dikurangi ${amount} saat pelunasan; pembayaran pokok pinjaman tidak dihitung sebagai pengeluaran.` }
-      : { cls: 'is-warning', ic: 'info', text: `Uang pinjaman ${amount} sudah masuk ke saldo kas. Saat ditandai lunas, saldo kas berkurang ${amount} — pelunasan pokok bukan pengeluaran.` };
+      ? { cls: 'is-success', ic: 'check-circle', text: `Utang ini sudah lunas. Saldo ${accountLabel} sudah dikurangi ${amount} saat pelunasan; pembayaran pokok pinjaman tidak dihitung sebagai pengeluaran.` }
+      : { cls: 'is-warning', ic: 'info', text: `Uang pinjaman ${amount} sudah masuk ke saldo ${accountLabel}. Saat ditandai lunas, saldo ${accountLabel} berkurang ${amount} — pelunasan pokok bukan pengeluaran.` };
   }
   return tx.status === 'paid'
-    ? { cls: 'is-success', ic: 'check-circle', text: `Piutang ini sudah lunas. Saldo kas sudah bertambah ${amount} saat pembayaran diterima; penerimaan pokok pinjaman tidak dihitung sebagai pemasukan.` }
-    : { cls: 'is-info', ic: 'info', text: `Uang yang dipinjamkan ${amount} sudah mengurangi saldo kas. Saat ditandai lunas, saldo kas bertambah ${amount} — penerimaan pokok bukan pemasukan.` };
+    ? { cls: 'is-success', ic: 'check-circle', text: `Piutang ini sudah lunas. Saldo ${accountLabel} sudah bertambah ${amount} saat pembayaran diterima; penerimaan pokok pinjaman tidak dihitung sebagai pemasukan.` }
+    : { cls: 'is-info', ic: 'info', text: `Uang yang dipinjamkan ${amount} sudah mengurangi saldo ${accountLabel}. Saat ditandai lunas, saldo ${accountLabel} bertambah ${amount} — penerimaan pokok bukan pemasukan.` };
 }
 
 function detailBodyHTML(tx) {
@@ -4165,6 +4632,7 @@ function detailBodyHTML(tx) {
     ? `<div class="detail-row"><dt>${icon('calendar')} Jatuh Tempo</dt><dd>${esc(formatDateLong(fromDateKey(tx.dueDate) || new Date(tx.dueDate)))}${tx.status === 'unpaid' && due ? `<br><span class="badge badge-${due.tone}" style="margin-top:4px">${esc(due.label)}</span>` : ''}${tx.status === 'paid' && tx.settledAt ? `<br><span class="muted" style="font-weight:500;font-size:11.5px">Lunas ${esc(formatDateShort(new Date(tx.settledAt)))} ${esc(formatTime(tx.settledAt))}</span>` : ''}</dd></div>`
     : '';
   const partyRow = isParty ? `<div class="detail-row"><dt>${icon('wallet')} Nama Pihak</dt><dd>${esc(tx.party || 'Tanpa nama')}</dd></div>` : '';
+  const accountRow = `<div class="detail-row"><dt>${icon(tx.accountType === 'bank' ? 'landmark' : 'wallet')} Akun</dt><dd>${esc(accountLabelFor(tx))}</dd></div>`;
   const noteRow = tx.note ? `<div class="detail-row"><dt>${icon('file-text')} Catatan</dt><dd>${esc(tx.note)}</dd></div>` : '';
   const expl = cashExplanation(tx);
   let actions;
@@ -4190,6 +4658,7 @@ function detailBodyHTML(tx) {
     </div>
     <dl class="detail-list">
       ${partyRow}
+      ${accountRow}
       <div class="detail-row"><dt>${icon('calendar')} Tanggal</dt><dd>${esc(formatDateLong(created))}<br><span class="muted" style="font-weight:500;font-size:11.5px">${esc(formatTime(tx.createdAt))} waktu setempat</span></dd></div>
       ${dueRow}
       ${statusRow}
@@ -4302,6 +4771,7 @@ function txFromSmartPreview(p) {
   const isParty = p.type === 'debt' || p.type === 'receivable';
   return sanitizeTx({
     id: uid(), type: p.type, amount: p.amount, category: p.category,
+    accountType: p.accountType || 'cash', accountName: p.accountName || 'Cash',
     note: clampText(p.note, 240), party: isParty ? clampText(p.party, 60) : '',
     status: isParty ? 'unpaid' : null, dueDate: isParty ? (p.dueDate || null) : null,
     createdAt: p.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
@@ -4602,7 +5072,7 @@ function csvCell(value) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportCSV() {
-  const cols = ['id', 'type', 'category', 'amount', 'note', 'party', 'status', 'dueDate', 'createdAt', 'settledAt'];
+  const cols = ['id', 'type', 'category', 'amount', 'note', 'party', 'status', 'dueDate', 'createdAt', 'settledAt', 'accountType', 'accountName'];
   const rows = [cols.join(',')];
   sortTxDesc(state.transactions).forEach((tx) => {
     rows.push(cols.map((col) => csvCell(tx[col])).join(','));
@@ -4677,6 +5147,9 @@ function csvToTransactions(text) {
     const tx = sanitizeTx({
       id: get('id') || undefined, type: get('type').toLowerCase(), category: get('category'),
       amount: parseCsvAmount(get('amount')), note: get('note'), party: get('party'),
+      accountType: get('accounttype') || get('account_type') || get('paymentmethod') || get('payment_method'),
+      accountName: get('accountname') || get('account_name') || get('bankname') || get('bank_name'),
+      account: get('account'),
       status: get('status') || null, dueDate: get('duedate') || get('due_date') || null,
       createdAt: get('createdat') || get('created_at') || undefined,
       settledAt: get('settledat') || get('settled_at') || null
@@ -4749,7 +5222,7 @@ function handleProviderChange(newProvider) {
     ? cloneAi(state.settings.ai)
     : { provider: newProvider, apiKey: '', model: '', baseUrl: '' };
   aiTestResult = null;
-  // Parser lokal tidak punya tombol simpan, jadi pilihan "local" langsung diaktifkan.
+  // AI Input Local tidak punya tombol simpan, jadi pilihan "local" langsung diaktifkan.
   // Provider lain baru menggantikan konfigurasi tersimpan setelah tombol "Simpan Pengaturan AI" ditekan.
   if (newProvider === 'local') {
     state.settings.ai = normalizeSettings({ ...state.settings, ai: aiDraft }).ai;
@@ -4766,7 +5239,7 @@ function saveAISettings() {
   renderAiFields();
   const active = effectiveProvider();
   showToast(active === 'local' && state.settings.ai.provider !== 'local'
-    ? 'Pengaturan disimpan, tetapi kredensial AI belum lengkap — parser lokal tetap dipakai.'
+    ? 'Pengaturan disimpan, tetapi kredensial AI belum lengkap — AI Input Local tetap dipakai.'
     : 'Pengaturan Smart Input disimpan.');
 }
 async function testAIConnectionFromForm() {
@@ -4893,13 +5366,14 @@ function handleAction(action, el) {
     case 'history-more': state.history.limit += 25; updateHistoryResults(); break;
     case 'history-reset':
       state.history.search = ''; state.history.type = 'all'; state.history.period = 'all';
-      state.history.category = 'all'; state.history.status = 'all'; state.history.limit = 25;
+      state.history.category = 'all'; state.history.status = 'all'; state.history.account = 'all'; state.history.limit = 25;
       render();
       break;
     case 'report-prev': state.report.monthKey = shiftMonth(state.report.monthKey, -1); render(); break;
     case 'report-next': state.report.monthKey = shiftMonth(state.report.monthKey, 1); render(); break;
     case 'report-current': state.report.monthKey = monthKeyOf(new Date()); render(); break;
     case 'report-kind': state.report.kind = el.dataset.kind === 'income' ? 'income' : 'expense'; render(); break;
+    case 'account-filter': goToHistory({ account: el.dataset.account || 'all' }); break;
     case 'ai-toggle-key': {
       const input = document.getElementById('ai-apikey');
       if (!input) break;
@@ -5039,6 +5513,8 @@ function bindEvents() {
     if (t.id === 'tx-date' && txForm) { txForm.date = t.value; return; }
     if (t.id === 'tx-time' && txForm) { txForm.time = t.value; return; }
     if (t.id === 'tx-due-date' && txForm) { txForm.dueDate = t.value; return; }
+    if (t.id === 'tx-account-type' && txForm) { changeTxAccountType(t.value); return; }
+    if (t.id === 'tx-account-name' && txForm) { txForm.accountName = t.value; return; }
     if (t.dataset && t.dataset.input === 'ai-field') {
       readAiFormIntoDraft();
       if (aiTestResult) { aiTestResult = null; renderAiTestResult(); }
@@ -5070,8 +5546,11 @@ function bindEvents() {
         showToast(t.checked ? 'Smart Input akan langsung menyimpan hasil tanpa konfirmasi.' : 'Hasil Smart Input akan dikonfirmasi sebelum disimpan.', { type: 'info' });
         break;
       case 'ai-provider': handleProviderChange(t.value); break;
+      case 'tx-account-type': if (txForm) changeTxAccountType(t.value); break;
       case 'history-category': state.history.category = t.value; state.history.limit = 25; render(); break;
       case 'history-status': state.history.status = t.value; state.history.limit = 25; render(); break;
+      case 'history-account': state.history.account = t.value || 'all'; state.history.limit = 25; render(); break;
+      case 'report-account': state.report.account = t.value || 'all'; render(); break;
       case 'import-file': {
         const file = t.files && t.files[0];
         t.value = '';
@@ -5115,7 +5594,7 @@ function bindEvents() {
   window.addEventListener('offline', () => {
     state.online = false;
     syncOnlinePill();
-    showToast('Kamu sedang offline. Parser lokal dan seluruh data tetap bisa dipakai.', { type: 'info', duration: 4500 });
+    showToast('Kamu sedang offline. AI Input Local dan seluruh data tetap bisa dipakai.', { type: 'info', duration: 4500 });
   });
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -5168,7 +5647,7 @@ function hideBootSplash() {
   splashHideScheduled = true;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const elapsed = Date.now() - splashStartedAt;
-  const delay = reduced ? 0 : Math.max(0, SPLASH_VISIBLE_MS - elapsed);
+  const delay = Math.max(0, (reduced ? SPLASH_VISIBLE_MS + SPLASH_EXIT_MS : SPLASH_VISIBLE_MS) - elapsed);
   const beginExit = () => {
     if (!splash.isConnected) { revealBootContent(); return; }
     splash.classList.add('is-hidden');

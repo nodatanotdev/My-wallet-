@@ -11,7 +11,7 @@
   const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const transparencyQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-transparency: reduce)') : null;
   const palettes = {
-    light: { star: '132,96,34', core: '166,124,45', glint: '166,124,45', meteor: '166,124,45', opacity: .68, headAlpha: .38 },
+    light: { star: '102,78,38', core: '133,99,42', glint: '151,110,43', meteor: '151,110,43', opacity: .82, headAlpha: .46 },
     dark: { star: '241,210,127', core: '255,250,240', glint: '224,184,95', meteor: '241,210,127', opacity: .84, headAlpha: .68 }
   };
 
@@ -79,7 +79,7 @@
     const random = seededRandom(0x4D79576C + Math.round(width) * 31 + Math.round(height));
     const count = Math.min(150, Math.max(54, Math.round((width * height) / 10000)));
     const sizes = [.55, .85, 1.25];
-    const alphas = [.20, .32, .46];
+    const alphas = theme === 'light' ? [.30, .46, .62] : [.20, .32, .46];
     stars = Array.from({ length: count }, () => {
       const roll = random();
       const layer = roll < .54 ? 0 : roll < .89 ? 1 : 2;
@@ -143,8 +143,10 @@
 
     stars.forEach((star) => {
       const twinkle = animate ? .82 + .18 * Math.sin(time * .001 * star.speed + star.phase) : 1;
-      const alpha = Math.min(.82, star.alpha * twinkle * palette.opacity);
-      const size = star.size * 8;
+      const alphaBoost = theme === 'light' ? 1.35 : 1;
+      const sizeBoost = theme === 'light' ? 1.18 : 1;
+      const alpha = Math.min(theme === 'light' ? .9 : .82, star.alpha * twinkle * palette.opacity * alphaBoost);
+      const size = star.size * 8 * sizeBoost;
       ctx.globalAlpha = alpha;
       ctx.drawImage(sprites[theme], star.x - size / 2, star.y - size / 2, size, size);
       ctx.globalAlpha = Math.min(1, alpha * 1.8);
