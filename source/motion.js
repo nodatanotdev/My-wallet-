@@ -14,7 +14,8 @@
     press: 100,
     row: 200,
     quick: 220,
-    navigation: 260,
+    navigation: 725,
+    swipe: 260,
     balance: 250,
     update: 300,
     counter: 400,
@@ -918,7 +919,7 @@
     const animation = page.animate([
       { transform: `translateX(${offset}px)` },
       { transform: 'translateX(0)' }
-    ], { duration: D.navigation, easing: EASE, fill: 'both' });
+    ], { duration: D.swipe, easing: EASE, fill: 'both' });
     trackPageMotion(page, animation, page, 'page');
   }
 
