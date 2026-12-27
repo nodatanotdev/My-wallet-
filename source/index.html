@@ -844,6 +844,24 @@ html[data-theme="dark"] .chip.is-active { background: var(--text); color: #0c191
 .data-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .data-actions .btn { min-height: 44px; padding: 9px 10px; font-size: 12.5px; }
 .data-actions .btn.span-2 { grid-column: 1 / -1; }
+.import-dropzone {
+  width: 100%; display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 13px;
+  border: 1.5px dashed var(--border-strong); border-radius: 15px; background: var(--surface-2);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.import-dropzone:hover, .import-dropzone:focus-visible, .import-dropzone.is-dragging { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px var(--primary-soft); outline: none; }
+.import-dropzone.is-busy { cursor: wait; opacity: .75; }
+.import-dropzone-icon { width: 36px; height: 36px; display: grid; place-items: center; flex: none; border-radius: 11px; background: var(--primary-soft); color: var(--primary); }
+.import-dropzone-icon .ic { width: 18px; height: 18px; }
+.import-dropzone-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.import-dropzone-copy strong { font-size: 12.5px; font-weight: 800; }
+.import-dropzone-copy small { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.import-dropzone-action { margin-left: auto; flex: none; color: var(--primary); font-size: 11px; font-weight: 800; }
+.import-status { margin-top: 9px; padding: 9px 11px; border-radius: 11px; background: var(--surface-2); color: var(--muted); font-size: 11px; line-height: 1.5; }
+.import-status[hidden] { display: none; }
+.import-status.is-loading { color: var(--primary); background: var(--primary-soft); }
+.import-status.is-success { color: var(--green); background: var(--green-soft); }
+.import-status.is-error { color: var(--coral); background: var(--coral-soft); }
 .danger-zone { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-strong); }
 .danger-zone p { font-size: 11.5px; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
 .about-card { display: flex; align-items: center; gap: 12px; padding: 16px; }
@@ -1677,6 +1695,8 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <script src="./viewport.js"></script>
 <script src="./motion.js?v=20261227-27"></script>
 <script src="./selects.js?v=20261227-27"></script>
+<script src="./local-parser.js?v=20261227-28"></script>
+<script src="./xlsx-import.js?v=20261227-28"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -1981,9 +2001,16 @@ function readAccountFields(raw = {}) {
     const text = String(value).trim();
     return /^(null|none|tidak ada|-)$/i.test(text) ? '' : text;
   };
-  let type = present(source.accountType) || present(source.account_type) || present(source.paymentMethod) || present(source.payment_method) || present(nested.accountType) || present(nested.type);
-  let name = present(source.accountName) || present(source.bankName) || present(source.account_name) || present(source.bank_name) || present(nested.accountName) || present(nested.bankName) || present(nested.name);
-  const accountValue = present(typeof source.account === 'string' ? source.account : (typeof nested.account === 'string' ? nested.account : ''));
+  const explicitType = present(source.accountType) || present(source.account_type) || present(nested.accountType) || present(nested.type);
+  const payment = present(source.paymentMethod) || present(source.payment_method);
+  const paymentIsType = /^(bank|cash|tunai|kas)$/i.test(payment);
+  let type = explicitType || (paymentIsType ? payment : '');
+  let name = present(source.accountName) || present(source.bankName) || present(source.account_name) || present(source.bank_name) || present(nested.accountName) || present(nested.bankName) || present(nested.name) || present(source.wallet) || (!paymentIsType ? payment : '');
+  const accountValue = present(typeof source.account === 'string' ? source.account : (typeof nested.account === 'string' ? nested.account : '')) || present(source.wallet) || (!paymentIsType ? payment : '');
+  if (type && !/^(bank|cash|tunai|kas)$/i.test(type)) {
+    name = name || type;
+    type = 'bank';
+  }
   if (!type && accountValue) {
     if (/^(cash|tunai|kas)$/i.test(accountValue)) type = 'cash';
     else if (/^bank$/i.test(accountValue)) type = 'bank';
@@ -1999,11 +2026,16 @@ function readAccountFields(raw = {}) {
   const accountName = accountType === 'bank' ? bankName : 'Cash';
   return { accountType, accountName };
 }
+function digitalWalletLabel(value) {
+  const key = String(value || '').toLowerCase().replace(/\s+/g, '');
+  return { dana: 'DANA', gopay: 'GoPay', ovo: 'OVO', shopeepay: 'ShopeePay', linkaja: 'LinkAja', qris: 'QRIS' }[key] || '';
+}
+function isDigitalWalletName(value) { return !!digitalWalletLabel(value); }
 function accountInfoFor(tx) {
   const fields = readAccountFields(tx || {});
   const name = fields.accountName || (fields.accountType === 'bank' ? 'Bank' : 'Cash');
   const key = fields.accountType === 'bank' ? `bank:${name.toLocaleLowerCase('id-ID')}` : 'cash';
-  const label = fields.accountType === 'bank' ? (name.toLowerCase() === 'bank' ? 'Bank' : `Bank ${name}`) : 'Cash';
+  const label = fields.accountType === 'bank' ? (digitalWalletLabel(name) || (name.toLowerCase() === 'bank' ? 'Bank' : `Bank ${name}`)) : 'Cash';
   return { ...fields, name, key, label };
 }
 function accountKeyFor(tx) { return accountInfoFor(tx).key; }
@@ -2040,7 +2072,7 @@ function accountLabelForKey(key) {
   if (found) return found.label;
   if (String(key).startsWith('bank:')) {
     const name = String(key).slice(5);
-    return name === 'bank' ? 'Bank' : `Bank ${name}`;
+    return name === 'bank' ? 'Bank' : (digitalWalletLabel(name) || `Bank ${name}`);
   }
   return 'Cash';
 }
@@ -2055,8 +2087,8 @@ function accountCardsHTML() {
     const value = hide ? 'Rp••••••••' : formatRp(account.balance);
     const description = hide ? 'Saldo disembunyikan' : `Saldo ${formatRp(account.balance)}`;
     return `<button type="button" class="account-card" data-action="account-filter" data-account="${esc(account.key)}" aria-label="Lihat transaksi ${esc(account.label)}. ${esc(description)}">
-      <span class="account-card-icon">${icon(account.type === 'bank' ? 'landmark' : 'wallet')}</span>
-      <span class="account-card-copy"><strong>${esc(account.label)}</strong><small>${account.type === 'bank' ? 'Rekening bank' : 'Uang tunai'}</small></span>
+      <span class="account-card-icon">${icon(account.type === 'bank' && !isDigitalWalletName(account.name) ? 'landmark' : 'wallet')}</span>
+      <span class="account-card-copy"><strong>${esc(account.label)}</strong><small>${isDigitalWalletName(account.name) ? 'Dompet digital' : (account.type === 'bank' ? 'Rekening bank' : 'Uang tunai')}</small></span>
       <span class="account-card-value">${esc(value)}</span>
     </button>`;
   }).join('')}</div>`;
@@ -2115,8 +2147,7 @@ function sanitizeTx(raw) {
   if (!type) return null;
   const amount = Math.round(Number(raw.amount));
   if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999999) return null;
-  const allowed = CATEGORIES[type].map((c) => c.id);
-  const category = allowed.includes(raw.category) ? raw.category : DEFAULT_CATEGORY[type];
+  const category = categoryIdFromParser(raw.category, type);
   const account = readAccountFields(raw);
   const created = raw.createdAt ? new Date(raw.createdAt) : new Date();
   const createdAt = Number.isNaN(created.getTime()) ? new Date().toISOString() : created.toISOString();
@@ -2387,6 +2418,9 @@ function maskDatesForAmount(low) {
 }
 
 function extractAmount(low) {
+  if (window.MyWalletLocalParser && typeof window.MyWalletLocalParser.parseAmount === 'function') {
+    return window.MyWalletLocalParser.parseAmount(low);
+  }
   const masked = maskDatesForAmount(low);
   const candidates = [];
   const push = (value, priority, index, raw) => {
@@ -2422,6 +2456,9 @@ const LEADING_TIME_RE = /^\s*(?:(?:besok|lusa|nanti|kemarin|tadi|barusan|sekaran
 const PAY_ADVERB_SRC = '(?:(?:sudah|udah|mau|baru|lagi|telah|besok|lusa|nanti|kemarin|tadi|segera)\\s+)*';
 
 function detectSettlement(low, hasFuture) {
+  if (window.MyWalletLocalParser && typeof window.MyWalletLocalParser.detectSettlement === 'function') {
+    return window.MyWalletLocalParser.detectSettlement(low, hasFuture);
+  }
   const lead = low.replace(LEADING_TIME_RE, '');
   const hasDebtWord = /\b(?:utang|utangnya|hutang|hutangnya|pinjaman|pinjamannya|piutang|piutangnya)\b/.test(low);
   const strongPay = /\b(?:bayar|bayarin|membayar|lunasi|melunasi|melunaskan|cicil|mencicil|setor|terima|menerima|diterima|tagih|menagih|balikin|mengembalikan|kembalikan)\b/.test(low);
@@ -2467,6 +2504,9 @@ const BORROW_LEND_SRC = 'pinjamkan|meminjamkan|minjemin|pinjemin|minjamin|dipinj
 const BORROW_ANY_SRC = `${BORROW_BASE_SRC}|${BORROW_LEND_SRC}|dipinjam|dipinjem|pinjaman|minjaman|pinjeman|minjeman`;
 
 function detectType(low) {
+  if (window.MyWalletLocalParser && typeof window.MyWalletLocalParser.detectType === 'function') {
+    return window.MyWalletLocalParser.detectType(low);
+  }
   // 1. Kata "utang/hutang" eksplisit
   if (/\b(?:utang|hutang|berutang|ngutang)\b/.test(low)) {
     if (/\b(?:utang|hutang)\s+(?:saya|aku)\b|\b(?:utangku|hutangku)\b/.test(low)) return 'debt';
@@ -2761,7 +2801,7 @@ function makeLocalNote(original) {
   return capFirst(s);
 }
 
-function parseLocalSmart(text, now = new Date()) {
+function parseLocalSmartLegacy(text, now = new Date()) {
   const original = String(text || '').replace(/\s+/g, ' ').trim();
   if (!original) throw new Error('Tulis dulu transaksinya, misalnya "beli nasi goreng 15rb".');
   const low = normalizeParseText(original);
@@ -2790,6 +2830,61 @@ function parseLocalSmart(text, now = new Date()) {
     dueDate: (type === 'debt' || type === 'receivable') ? dateInfo.dueDate : null,
     engine: 'local',
     accountType: account.accountType, accountName: account.accountName, accountSpecified: account.accountSpecified
+  };
+}
+
+/* ---------- New local parser API -> existing MyWallet schema ---------- */
+function categoryIdFromParser(value, type) {
+  const raw = String(value == null ? '' : value).trim();
+  const categories = CATEGORIES[type] || [];
+  if (categories.some((cat) => cat.id === raw)) return raw;
+  const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const aliases = {
+    food: 'food', salary: 'salary', bonus: 'bonus', business: 'business', investment: 'investment',
+    transport: 'transport', health: 'health', bills: 'bills', phone: 'phone',
+    entertainment: 'entertainment', education: 'education', household: 'household', shopping: 'shopping',
+    income_other: 'income_other', expense_other: 'expense_other', debt: 'debt', receivable: 'receivable'
+  };
+  if (aliases[slug] && categories.some((cat) => cat.id === aliases[slug])) return aliases[slug];
+  const match = categories.find((cat) => cat.id === slug || cat.label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') === slug);
+  return match ? match.id : DEFAULT_CATEGORY[type];
+}
+
+function parseLocalSmart(text, now = new Date()) {
+  const original = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!original) throw new Error('Tulis dulu transaksinya, misalnya "beli nasi goreng 15rb".');
+  const parser = window.MyWalletLocalParser;
+  if (!parser || typeof parser.parse !== 'function') return parseLocalSmartLegacy(text, now);
+
+  let raw;
+  try { raw = parser.parse(original); }
+  catch (error) { return parseLocalSmartLegacy(text, now); }
+  if (raw.error) throw new Error(raw.error);
+  const type = TYPES.includes(raw.type) ? raw.type : null;
+  if (!type) throw new Error('Tipe transaksi tidak dikenali.');
+  const isParty = type === 'debt' || type === 'receivable';
+  const action = raw.action === 'settlement' || raw.action === 'settle' ? 'settle' : 'create';
+  const amount = Math.round(Number(raw.amount));
+  if (!Number.isFinite(amount) || amount < 0 || (action === 'create' && amount <= 0)) {
+    throw new Error('Nominal tidak terbaca. Sebutkan jumlahnya, misalnya 15rb atau Rp15.000.');
+  }
+
+  const low = normalizeParseText(original);
+  const dateInfo = extractDateInfo(low, now, type, action);
+  const wallet = raw.wallet || raw.payment_method || 'Cash';
+  const account = readAccountFields({ account: wallet });
+  const accountSpecified = String(wallet).toLowerCase() !== 'cash' || /\b(?:cash|tunai|kas)\b/.test(low);
+  return {
+    action, type, amount,
+    category: categoryIdFromParser(raw.category, type),
+    note: clampText(raw.note || raw.title || makeLocalNote(original), 240),
+    party: isParty ? clampText(raw.person || raw.party || '', 60) : '',
+    date: dateInfo.dateKey, createdAt: dateInfo.createdAt,
+    dueDate: action === 'create' && isParty ? dateInfo.dueDate : null,
+    engine: 'local',
+    accountType: account.accountType,
+    accountName: /^bank\s+/i.test(String(wallet || '')) ? cleanAccountName(wallet) : account.accountName,
+    accountSpecified
   };
 }
 
@@ -2994,19 +3089,19 @@ function normalizeParsed(raw, engine, now = new Date()) {
   const type = TYPES.includes(raw.type) ? raw.type : null;
   if (!type) throw new Error('Tipe transaksi tidak dikenali.');
   const isDebtType = type === 'debt' || type === 'receivable';
-  let action = raw.action === 'settle' ? 'settle' : 'create';
+  let action = raw.action === 'settle' || raw.action === 'settlement' ? 'settle' : 'create';
   if (action === 'settle' && !isDebtType) action = 'create';
   let amount = Math.round(Number(raw.amount));
   if (!Number.isFinite(amount) || amount < 0 || amount > 9999999999999) amount = 0;
   if (action === 'create' && amount <= 0) throw new Error('Nominal tidak terbaca. Coba sebutkan jumlahnya dengan jelas, misalnya "15rb".');
 
-  let category = DEFAULT_CATEGORY[type];
-  if (action === 'create' && CATEGORIES[type].some((c) => c.id === raw.category)) category = raw.category;
-  let note = clampText(raw.note, 160);
+  let category = categoryIdFromParser(raw.category, type);
+  let note = clampText(raw.note || raw.title, 160);
   if (!note) note = action === 'settle' ? (type === 'debt' ? 'Pelunasan utang' : 'Penerimaan piutang') : TYPE_META[type].label;
-  let party = isDebtType ? clampText(raw.party == null ? '' : raw.party, 60) : '';
+  const rawParty = raw.party == null || raw.party === '' ? raw.person : raw.party;
+  let party = isDebtType ? clampText(rawParty == null ? '' : rawParty, 60) : '';
   if (/^(null|tidak ada|none|-)$/i.test(party)) party = '';
-  const accountValues = [raw.accountType, raw.account_type, raw.accountName, raw.account_name, raw.bankName, raw.bank_name, raw.paymentMethod, raw.payment_method, typeof raw.account === 'string' ? raw.account : ''];
+  const accountValues = [raw.accountType, raw.account_type, raw.accountName, raw.account_name, raw.bankName, raw.bank_name, raw.paymentMethod, raw.payment_method, raw.wallet, typeof raw.account === 'string' ? raw.account : ''];
   const hasAccountFields = accountValues.some((value) => value != null && String(value).trim() && !/^(null|none|tidak ada|-)$/i.test(String(value).trim()));
   const account = readAccountFields(raw);
   const accountSpecified = hasAccountFields && (typeof raw.accountSpecified === 'boolean' ? raw.accountSpecified : true);
@@ -4279,8 +4374,14 @@ function renderSettingsPage() {
           <button type="button" class="btn btn-ghost" data-action="import-trigger">${icon('upload')} Impor File</button>
           <button type="button" class="btn btn-ghost" data-action="load-sample">${icon('sparkles')} Muat Data Contoh</button>
         </div>
-        <input type="file" id="import-file" class="sr-only" accept=".json,.csv,application/json,text/csv,text/plain" data-change="import-file" aria-label="Pilih berkas JSON atau CSV untuk diimpor" tabindex="-1">
-        <div class="field-hint" style="margin-top:9px">Format yang didukung: cadangan JSON dari MyWallet dan CSV dengan kolom <code>id, type, category, amount, note, party, status, dueDate, createdAt, settledAt</code>. Data dengan ID yang sama akan diperbarui; API key tidak pernah ikut diekspor atau ditimpa.</div>
+        <button type="button" class="import-dropzone" id="import-dropzone" data-action="import-trigger" aria-label="Pilih atau tarik berkas JSON, CSV, atau XLSX">
+          <span class="import-dropzone-icon">${icon('upload')}</span>
+          <span class="import-dropzone-copy"><strong>Impor JSON, CSV, atau XLSX</strong><small>Tarik berkas ke sini atau klik untuk memilih · maks. 15 MB</small></span>
+          <span class="import-dropzone-action">Pilih berkas</span>
+        </button>
+        <input type="file" id="import-file" class="sr-only" accept=".json,.csv,.xlsx,.xls,.xlsm,.xlsb,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" data-change="import-file" aria-label="Pilih berkas JSON, CSV, atau XLSX untuk diimpor" tabindex="-1">
+        <div id="import-status" class="import-status" role="status" aria-live="polite" hidden></div>
+        <div class="field-hint" style="margin-top:9px">Format yang didukung: cadangan JSON dari MyWallet, CSV, dan spreadsheet XLSX/XLS dengan kolom <code>type/tipe</code> dan <code>amount/nominal</code>; kolom opsional <code>category, note, party, status, dueDate, createdAt, settledAt, accountType, accountName</code>. Data dengan ID yang sama akan diperbarui; API key tidak pernah ikut diekspor atau ditimpa.</div>
         <div class="danger-zone">
           <p><strong>Hapus semua data transaksi?</strong> Tindakan ini mengosongkan seluruh catatan di perangkat. Ekspor cadangan terlebih dahulu bila perlu. Pengaturan dan API key tidak ikut terhapus.</p>
           <button type="button" class="btn btn-danger-soft btn-sm" data-action="clear-data" ${count ? '' : 'disabled'}>${icon('trash')} Hapus Semua Data</button>
@@ -5475,6 +5576,140 @@ function csvToTransactions(text) {
   }
   return out;
 }
+let xlsxLibraryPromise = null;
+function loadXlsxLibrary() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (xlsxLibraryPromise) return xlsxLibraryPromise;
+  xlsxLibraryPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './vendor/xlsx.full.min.js?v=20261227-28';
+    script.async = true;
+    script.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('Library XLSX tidak dapat dimuat.'));
+    script.onerror = () => {
+      xlsxLibraryPromise = null;
+      script.remove();
+      reject(new Error('Library XLSX offline tidak dapat dimuat. Buka kembali saat online sekali, lalu coba lagi.'));
+    };
+    document.head.appendChild(script);
+  });
+  return xlsxLibraryPromise;
+}
+
+function setImportStatus(message, tone = '') {
+  const status = document.getElementById('import-status');
+  const zone = document.getElementById('import-dropzone');
+  if (status) {
+    status.textContent = message || '';
+    status.className = `import-status${tone ? ` is-${tone}` : ''}`;
+    status.hidden = !message;
+  }
+  if (zone) {
+    zone.classList.toggle('is-busy', tone === 'loading');
+    zone.setAttribute('aria-busy', tone === 'loading' ? 'true' : 'false');
+  }
+}
+
+function readFileAsArrayBuffer(file) {
+  if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error || new Error('Gagal membaca berkas.'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function parseImportAmount(raw) {
+  const text = String(raw == null ? '' : raw).trim();
+  if (!text) return NaN;
+  // Reject malformed text instead of letting the legacy CSV parser silently
+  // strip letters (for example, "15abc" must not become 15).
+  const normalizedForCheck = text.toLowerCase()
+    .replace(/\bgo\s*-?\s*cen\b/g, 'goceng')
+    .replace(/\bce\s*-?\s*ban\b/g, 'ceban')
+    .replace(/\bno\s*-?\s*ban\b/g, 'noban')
+    .replace(/\bgo\s*-?\s*cap\b/g, 'gocap')
+    .replace(/\bce\s*-?\s*pek\b/g, 'cepek');
+  const residue = normalizedForCheck.replace(/rp\.?|idr|ribuan|ribu|rb|jutaan|juta|jt|miliar|milyar|goceng|ceban|noban|gocap|cepek|k/g, '');
+  if (/[a-z]/.test(residue)) return NaN;
+  // SheetJS may return either a number or a formatted string. Parse slang and
+  // units before the legacy CSV parser strips non-numeric characters.
+  if (window.MyWalletLocalParser && /rb|ribu|jt|juta|goceng|ceban|noban|gocap|cepek|\d\s*k\b/i.test(text)) {
+    const value = window.MyWalletLocalParser.parseAmount(text);
+    if (value > 0) return value;
+  }
+  const legacy = parseCsvAmount(text);
+  if (Number.isFinite(legacy)) return legacy;
+  return window.MyWalletLocalParser ? window.MyWalletLocalParser.parseAmount(text) : NaN;
+}
+
+function importDateValue(value) {
+  if (value == null || value === '') return undefined;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  if (typeof value === 'number' && Number.isFinite(value) && value > 20000 && value < 80000) {
+    // Excel's 1900 date system, including its historic leap-year bug.
+    const date = new Date(Date.UTC(1899, 11, 30) + value * 86400000);
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  }
+  const text = String(value).trim();
+  if (!text) return undefined;
+  let match = text.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+.*)?$/);
+  if (match) {
+    let year = Number(match[3]);
+    if (year < 100) year += 2000;
+    const date = new Date(year, Number(match[2]) - 1, Number(match[1]), 12, 0, 0);
+    if (date.getFullYear() === year && date.getMonth() === Number(match[2]) - 1 && date.getDate() === Number(match[1])) return date.toISOString();
+  }
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+function importDateKey(value) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return value.trim();
+  const date = importDateValue(value);
+  return date ? toDateKey(new Date(date)) : null;
+}
+
+async function xlsxBufferToTransactions(buffer, filename) {
+  const helper = window.MyWalletXlsxImport;
+  if (!helper) throw new Error('Modul impor XLSX belum tersedia.');
+  const XLSX = await loadXlsxLibrary();
+  const workbook = helper.readWorkbook(buffer, XLSX);
+  const entries = helper.workbookToRawTransactions(workbook, XLSX);
+  const txs = [];
+  const invalid = [];
+  for (const entry of entries) {
+    const raw = entry.raw || {};
+    const type = String(raw.type || '').toLowerCase();
+    if (!TYPES.includes(type)) {
+      invalid.push({ rowNumber: entry.rowNumber, message: 'tipe tidak valid' });
+      continue;
+    }
+    const amount = parseImportAmount(raw.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      invalid.push({ rowNumber: entry.rowNumber, message: 'nominal tidak valid' });
+      continue;
+    }
+    const tx = sanitizeTx({
+      id: raw.id == null || raw.id === '' ? undefined : String(raw.id),
+      type,
+      amount,
+      category: categoryIdFromParser(raw.category, type),
+      note: raw.note || raw.title || '',
+      party: raw.party || raw.person || '',
+      accountType: raw.accountType || '',
+      accountName: raw.accountName || '',
+      account: raw.account || raw.wallet || raw.payment_method || '',
+      status: raw.status || null,
+      dueDate: importDateKey(raw.dueDate),
+      createdAt: importDateValue(raw.createdAt),
+      settledAt: importDateValue(raw.settledAt)
+    });
+    if (!tx) invalid.push({ rowNumber: entry.rowNumber, message: 'data transaksi tidak valid' });
+    else txs.push(tx);
+  }
+  return { txs: normalizeImported(txs), invalid, filename: String(filename || '') };
+}
+
 function parseImportText(text, filename) {
   const name = String(filename || '').toLowerCase();
   const trimmed = String(text || '').trim();
@@ -5514,18 +5749,48 @@ function applyImport(txs) {
 }
 async function handleImportFile(file) {
   if (!file) return;
-  if (file.size > 15 * 1024 * 1024) { showToast('Ukuran berkas terlalu besar (maksimal 15 MB).', { type: 'error' }); return; }
-  let text;
-  try { text = await file.text(); } catch (e) { showToast('Gagal membaca berkas. Coba lagi.', { type: 'error' }); return; }
-  let txs;
-  try { txs = parseImportText(text, file.name); } catch (err) { showToast(err.message || 'Berkas tidak dapat diimpor.', { type: 'error', duration: 5000 }); return; }
-  if (!txs.length) { showToast('Tidak ada transaksi valid yang ditemukan di berkas.', { type: 'error', duration: 4500 }); return; }
+  setImportStatus('', '');
+  if (file.size > 15 * 1024 * 1024) {
+    const message = 'Ukuran berkas terlalu besar (maksimal 15 MB).';
+    setImportStatus(message, 'error');
+    showToast(message, { type: 'error' });
+    return;
+  }
+  const isSpreadsheet = /\.(?:xlsx|xlsm|xlsb|xls)$/i.test(file.name || '');
+  let txs = [];
+  let invalid = [];
+  try {
+    if (isSpreadsheet) {
+      setImportStatus(`Membaca ${file.name} secara lokal…`, 'loading');
+      const buffer = await readFileAsArrayBuffer(file);
+      const result = await xlsxBufferToTransactions(buffer, file.name);
+      txs = result.txs;
+      invalid = result.invalid;
+    } else {
+      setImportStatus(`Membaca ${file.name}…`, 'loading');
+      const text = await file.text();
+      txs = parseImportText(text, file.name);
+    }
+  } catch (err) {
+    const message = err.message || 'Berkas tidak dapat diimpor.';
+    setImportStatus(message, 'error');
+    showToast(message, { type: 'error', duration: 5000 });
+    return;
+  }
+  if (!txs.length) {
+    const message = invalid.length ? `Tidak ada transaksi valid. Periksa ${invalid.length} baris yang ditandai.` : 'Tidak ada transaksi valid yang ditemukan di berkas.';
+    setImportStatus(message, 'error');
+    showToast(message, { type: 'error', duration: 4500 });
+    return;
+  }
   const existingIds = new Set(state.transactions.map((t) => t.id));
   const updateCount = txs.filter((t) => existingIds.has(t.id)).length;
   const newCount = txs.length - updateCount;
+  const skipped = invalid.length ? ` ${invalid.length} baris tidak valid akan dilewati (${invalid.slice(0, 3).map((row) => `baris ${row.rowNumber}: ${row.message}`).join('; ')}${invalid.length > 3 ? '; …' : ''}).` : '';
+  setImportStatus(`Siap mengimpor ${txs.length} transaksi${invalid.length ? `; ${invalid.length} baris dilewati` : ''}.`, 'success');
   openConfirm({
     title: 'Impor Data', heading: `Impor ${txs.length} transaksi?`,
-    text: `${newCount} transaksi baru akan ditambahkan dan ${updateCount} transaksi dengan ID sama akan diperbarui. API key dan pengaturanmu tidak diubah.`,
+    text: `${newCount} transaksi baru akan ditambahkan dan ${updateCount} transaksi dengan ID sama akan diperbarui. API key dan pengaturanmu tidak diubah.${skipped}`,
     confirmLabel: 'Impor Sekarang', icon: 'upload', tone: 'primary', danger: false,
     onConfirm: () => applyImport(txs)
   });
@@ -5805,6 +6070,31 @@ function handleAction(action, el) {
 }
 
 function bindEvents() {
+  document.addEventListener('dragover', (e) => {
+    const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+    const zone = target && target.closest ? target.closest('#import-dropzone') : null;
+    if (!zone) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    zone.classList.add('is-dragging');
+  });
+  document.addEventListener('dragleave', (e) => {
+    const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+    const zone = target && target.closest ? target.closest('#import-dropzone') : null;
+    const related = e.relatedTarget;
+    const stillInside = related && related.nodeType && zone.contains(related);
+    if (zone && !stillInside) zone.classList.remove('is-dragging');
+  });
+  document.addEventListener('drop', (e) => {
+    const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+    const zone = target && target.closest ? target.closest('#import-dropzone') : null;
+    if (!zone) return;
+    e.preventDefault();
+    zone.classList.remove('is-dragging');
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files[0]) handleImportFile(files[0]);
+  });
+
   document.addEventListener('click', (e) => {
     // Normalize SVG/text targets so action delegation also works in older WebViews.
     const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
@@ -6015,7 +6305,7 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const doRegister = () => {
-    navigator.serviceWorker.register('./service-worker.js?v=20261227-27', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=20261227-28', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch((err) => console.warn('Service worker gagal didaftarkan:', err));
   };

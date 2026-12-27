@@ -2,6 +2,8 @@
 
 MyWallet adalah PWA pencatat keuangan pribadi berbahasa Indonesia: pemasukan, pengeluaran, utang, piutang, Smart Input, laporan, ekspor/impor, dan penyimpanan offline di perangkat.
 
+Aplikasi ini memakai parser lokal untuk memahami transaksi Bahasa Indonesia, termasuk utang/piutang dan pelunasan, tanpa mengirim data ke server. Pengaturan Data & Cadangan juga mendukung impor spreadsheet XLSX/XLS secara lokal melalui SheetJS, sementara cadangan dan ekspor JSON/CSV tetap tersedia.
+
 ## Menjalankan lokal
 
 Source produksi ada di `source/` dan tidak memerlukan framework atau instalasi dependensi:
@@ -12,6 +14,22 @@ python3 -m http.server 8000
 ```
 
 Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/HTTPS yang didukung browser.
+
+## Parser lokal dan impor spreadsheet
+
+- `source/local-parser.js` adalah parser bahasa Indonesia yang sepenuhnya lokal. Hasilnya memakai schema parser baru (`new/settlement`, `person`, `wallet/payment_method`), lalu diadaptasi ke schema transaksi internal MyWallet tanpa mengubah cadangan lama.
+- Nominal mendukung format titik/koma, `rb/ribu/k`, `jt/juta`, serta slang `goceng`, `ceban`, `noban`, `gocap`, dan `cepek`. Nominal yang tidak terbaca tidak diisi angka secara otomatis.
+- Pengaturan → Data & Cadangan menerima JSON, CSV, dan XLSX/XLS. Impor spreadsheet dibaca dengan SheetJS yang di-vendor di `source/vendor/`; JSON/CSV dan ekspornya tetap didukung. Berkas tidak diunggah ke server.
+
+## Menjalankan test
+
+Test tidak membutuhkan package manager atau dependensi tambahan:
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Dataset parser berada di `tests/fixtures/parser-cases.json` (134 variasi), sedangkan uji workbook XLSX memakai library lokal yang sama dengan aplikasi.
 
 ## Perilaku dan identitas
 
@@ -27,6 +45,7 @@ Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/
 
 Project Vercel menggunakan slug lowercase **`mywallet`** karena Vercel hanya mengizinkan nama project lowercase; identitas produk dan logo tetap **MyWallet**. Deployment menggunakan source statis dari direktori `source/`.
 
-- Produksi: https://mywallet-ochre.vercel.app/
+- Produksi: https://mywalletdigital.vercel.app/
+- Alias produksi: https://mywallet-ochre.vercel.app/
 - Tidak ada custom domain yang dikonfigurasi.
 - `applicationId` Capacitor tetap `id.rapiuang.app`; target deployment ini adalah PWA/web, bukan build APK baru.
