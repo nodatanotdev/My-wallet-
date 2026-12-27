@@ -26,6 +26,11 @@ html.booting .starfield { opacity: 1; }
   border-color: var(--glass-border);
 }
 .mobile-topbar { border-bottom: 1px solid var(--glass-border); }
+/* Enlarge only the mobile header logo; the splash uses its own transparent asset. */
+.mobile-topbar .brand-mark { width: 44px; height: 44px; border-radius: 14px; }
+@media (max-width: 380px) {
+  .mobile-topbar .brand-mark { width: 40px; height: 40px; border-radius: 13px; }
+}
 .bottom-nav { box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-rim); }
 .sheet { background-color: var(--glass-card-strong); }
 .sheet-foot { background: var(--glass-card-strong); }
@@ -227,19 +232,24 @@ html.booting .starfield { opacity: 1; }
 .foot-note { color: var(--muted); }
 
 /* Custom select face and popup. The native select stays invisible but focusable. */
-.select-control { position: relative; display: block; width: 100%; min-width: 0; }
+.select-control {
+  position: relative; display: block; width: 100%; min-width: 0; min-height: 48px;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+}
 .select-control-face {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 10px 38px 10px 14px;
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   background: var(--surface-2);
   color: var(--text);
   box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-rim);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .select-control-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
@@ -250,7 +260,7 @@ html.booting .starfield { opacity: 1; }
   z-index: 2;
   width: 100%;
   height: 100%;
-  min-height: 0;
+  min-height: 48px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -258,6 +268,8 @@ html.booting .starfield { opacity: 1; }
   background: transparent;
   box-shadow: none;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .select-control > select.select-enhanced:focus-visible { outline: none !important; }
 .select-control:focus-within .select-control-face { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }

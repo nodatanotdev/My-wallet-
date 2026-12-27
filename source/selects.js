@@ -202,14 +202,19 @@
   }
 
   function bindSelect(select) {
-    select.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || select.disabled) return;
+    const control = select.closest('.select-control');
+    const trigger = control || select;
+    // Open on click, after the browser has determined the original tap target.
+    // Opening on pointerdown can make the compatibility click choose an option
+    // underneath the user's finger on touch devices.
+    trigger.addEventListener('click', (event) => {
       event.preventDefault();
+      event.stopPropagation();
+      if (select.disabled) return;
+      if (event.detail === 0 && activeSelect === select && activePopup) return;
       try { select.focus({ preventScroll: true }); } catch (e) { select.focus(); }
       togglePopup(select);
     });
-    // Suppress the browser's native popup; pointer and keyboard handlers provide it.
-    select.addEventListener('click', (event) => event.preventDefault());
     select.addEventListener('input', () => syncSelect(select));
     select.addEventListener('change', () => syncSelect(select));
     select.addEventListener('keydown', (event) => {
