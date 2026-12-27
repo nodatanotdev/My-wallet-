@@ -508,3 +508,382 @@ html { scroll-padding-bottom: var(--focus-bottom-reserve, 120px); }
   .nav-item:active .nav-ic-wrap,
   .bottom-nav.is-swiping .nav-item.is-active .nav-ic-wrap { transform: none !important; }
 }
+
+/* Keep debt/receivable rows readable when account and status text is long. */
+@media (max-width: 520px) {
+  .tx-item.is-party {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 11px;
+    row-gap: 6px;
+    align-items: start;
+  }
+  .tx-item.is-party .tx-avatar { grid-column: 1; grid-row: 1 / span 2; }
+  .tx-item.is-party .tx-main { grid-column: 2; grid-row: 1; }
+  .tx-item.is-party .tx-title-row { flex-wrap: wrap; }
+  .tx-item.is-party .tx-title { flex: 1 1 80px; min-width: 48px; }
+  .tx-item.is-party .tx-title-row .badge { flex: 0 0 auto; }
+  .tx-item.is-party .tx-side {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: none;
+    gap: 8px;
+    text-align: left;
+  }
+  .tx-item.is-party .tx-amount { flex: none; }
+  .tx-item.is-party .tx-effect {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: visible;
+    text-align: right;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
+/* ============================================================
+   Floating Liquid Glass Smart Input
+   The shell is the only input surface with a backdrop filter. Its radius and
+   shadow may transition; backdrop-filter stays constant for Android WebView
+   and APK performance. The native textarea remains the editing surface.
+   ============================================================ */
+.smart-dock {
+  --smart-glass: rgba(255, 255, 255, .65);
+  --smart-border: rgba(255, 255, 255, .40);
+  --smart-highlight: rgba(255, 255, 255, .72);
+  --smart-chip: rgba(255, 255, 255, .56);
+  position: fixed;
+  z-index: 60;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--nav-height) + 32px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px));
+  width: auto;
+  max-width: 500px;
+  min-width: 0;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  color: var(--text);
+  pointer-events: none;
+  transition: bottom 200ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1);
+}
+html[data-theme="dark"] .smart-dock {
+  --smart-glass: rgba(24, 24, 27, .65);
+  --smart-border: rgba(255, 255, 255, .15);
+  --smart-highlight: rgba(255, 255, 255, .16);
+  --smart-chip: rgba(39, 39, 42, .72);
+}
+.smart-dock > * { min-width: 0; pointer-events: auto; }
+.smart-input-shell {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px;
+  border: 1px solid var(--smart-border);
+  border-radius: 999px;
+  background: var(--smart-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 10px 28px rgba(8, 36, 26, .14),
+    0 2px 8px rgba(8, 36, 26, .06);
+  transition:
+    border-radius 200ms cubic-bezier(.22, 1, .36, 1),
+    background-color 200ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 180ms cubic-bezier(.22, 1, .36, 1),
+    transform 180ms cubic-bezier(.22, 1, .36, 1);
+  touch-action: manipulation;
+}
+.smart-input-shell.is-expanded { border-radius: 24px; }
+.smart-input-shell:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 0 0 3px rgba(12, 122, 95, .13),
+    0 12px 30px rgba(8, 36, 26, .16);
+}
+html[data-theme="dark"] .smart-input-shell {
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 12px 32px rgba(0, 0, 0, .34),
+    0 0 0 1px rgba(0, 0, 0, .12);
+}
+html[data-theme="dark"] .smart-input-shell:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 0 0 3px rgba(70, 201, 156, .18),
+    0 12px 32px rgba(0, 0, 0, .36);
+}
+.smart-mode-icon {
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  pointer-events: none;
+}
+.smart-mode-icon .ic { width: 18px; height: 18px; }
+.smart-dock .mode-income { color: #08745a; background: #e2f5ee; }
+.smart-dock .mode-expense { color: #b53f37; background: #fdebe9; }
+.smart-dock .mode-debt,
+.smart-dock .mode-receivable { color: #8f5c07; background: #fcf1dd; }
+html[data-theme="dark"] .smart-dock .mode-income { color: #4ed0a4; background: rgba(78, 208, 164, .15); }
+html[data-theme="dark"] .smart-dock .mode-expense { color: #ff8178; background: rgba(255, 129, 120, .15); }
+html[data-theme="dark"] .smart-dock .mode-debt,
+html[data-theme="dark"] .smart-dock .mode-receivable { color: #f0b354; background: rgba(240, 179, 84, .15); }
+.smart-dock #smart-text {
+  flex: 1 1 auto;
+  display: block;
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  max-height: 88px;
+  margin: 0;
+  padding: 11px 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.smart-dock #smart-text:focus-visible { outline: none !important; }
+.smart-dock #smart-text::placeholder { color: var(--faint); opacity: 1; }
+.smart-dock #smart-text:disabled,
+.smart-dock #smart-text[readonly] { opacity: .72; }
+.smart-dock .smart-input-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.smart-dock .smart-input-actions button { flex: none; }
+.smart-dock .smart-clear-btn,
+.smart-dock .smart-mic-btn,
+.smart-dock .send-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--text-soft);
+  background: var(--smart-chip);
+  box-shadow: inset 0 1px 0 var(--smart-highlight);
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+.smart-dock .smart-clear-btn .ic,
+.smart-dock .smart-mic-btn .ic,
+.smart-dock .send-btn .ic { width: 18px; height: 18px; }
+.smart-dock .smart-clear-btn:hover,
+.smart-dock .smart-mic-btn:hover { color: var(--text); background: var(--surface-2); }
+.smart-dock .smart-mic-btn.is-listening { color: #fff; background: var(--coral); }
+.smart-dock .send-btn.is-empty { opacity: .48; color: var(--muted); }
+.smart-dock .send-btn.is-ready {
+  color: #fff;
+  background: #075743;
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow: 0 5px 14px rgba(7, 87, 67, .28), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+html[data-theme="dark"] .smart-dock .send-btn.is-ready {
+  color: #06251c;
+  background: #74dfb9;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.smart-input-shell:focus-within { outline: 2px solid var(--primary); outline-offset: 3px; }
+html[data-theme="dark"] .smart-input-shell:focus-within { outline-color: #74dfb9; }
+.smart-dock .send-btn:active,
+.smart-dock .smart-clear-btn:active,
+.smart-dock .smart-mic-btn:active { transform: scale(.95); }
+.smart-dock .send-btn:disabled { opacity: .45; }
+
+.smart-quick-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.smart-quick-chips::-webkit-scrollbar { display: none; }
+.smart-quick-chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--smart-border);
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: var(--smart-chip);
+  box-shadow: inset 0 1px 0 var(--smart-highlight), 0 3px 10px rgba(8, 36, 26, .06);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), background-color 180ms ease;
+}
+.smart-quick-chip:active { transform: scale(.95); }
+.smart-live-slot:empty,
+.smart-live-status-slot:empty,
+.smart-feedback:empty { display: none; }
+.smart-live-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--smart-border);
+  border-radius: 999px;
+  background: var(--smart-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--smart-highlight), 0 5px 16px rgba(8, 36, 26, .10);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.smart-live-preview.is-error {
+  display: flex;
+  flex-wrap: nowrap;
+  border-radius: 16px;
+  color: var(--coral);
+  background: var(--coral-soft);
+}
+.smart-preview-chip,
+.smart-preview-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: var(--smart-chip);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.smart-preview-chip { cursor: pointer; }
+.smart-preview-chip:disabled { cursor: default; opacity: .75; }
+.smart-preview-chip .ic,
+.smart-preview-wallet .ic { width: 13px; height: 13px; flex: none; }
+.smart-preview-chip span,
+.smart-preview-wallet span { min-width: 0; overflow-wrap: anywhere; }
+.smart-preview-amount { flex: none; padding: 4px 2px; color: var(--text); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.smart-preview-wallet { color: var(--muted); background: transparent; }
+.smart-feedback { margin: 0; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
+.smart-dock .preview-card { margin: 0; border-radius: 18px; background: var(--glass-card-strong); }
+.smart-dock-message,
+.smart-voice-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--smart-border);
+  border-radius: 16px;
+  background: var(--smart-glass);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.smart-dock-message .ic,
+.smart-voice-status .ic { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.smart-dock-message.is-error { color: var(--coral); background: var(--coral-soft); }
+.smart-dock-message.is-info { color: var(--blue); background: var(--blue-soft); }
+.smart-voice-status { margin: 0; color: var(--coral); background: var(--coral-soft); }
+
+/* Reserve room for the floating shell instead of letting the last card sit
+   underneath it. The dock itself does not participate in page layout. */
+.page-container { padding-bottom: calc(var(--nav-height) + 100px + env(safe-area-inset-bottom, 0px)); }
+#toast-root { bottom: calc(var(--nav-height) + var(--smart-dock-height, 58px) + 40px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)); }
+
+@media (max-width: 1023px), (pointer: coarse) {
+  html.keyboard-open .smart-dock {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px));
+  }
+  html.keyboard-open .smart-dock .smart-feedback { max-height: 28vh; }
+}
+@media (min-width: 1024px) {
+  .smart-dock {
+    left: calc(var(--sidebar-w) + 24px);
+    right: 24px;
+    bottom: 24px;
+    max-width: 640px;
+  }
+  .page-container { padding-bottom: 120px; }
+  #toast-root { bottom: calc(var(--smart-dock-height, 58px) + 32px); padding-left: calc(var(--sidebar-w) + 20px); }
+  html.keyboard-open .smart-dock { bottom: calc(24px + var(--vv-bottom-inset, 0px)); }
+}
+@media (max-width: 380px) {
+  .smart-dock { left: 16px; right: 16px; }
+  .smart-input-shell { gap: 6px; }
+  .smart-dock .smart-input-actions { gap: 3px; }
+  .smart-preview-chip,
+  .smart-preview-wallet { padding-left: 5px; padding-right: 5px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .smart-input-shell,
+  .smart-live-preview,
+  .smart-dock-message,
+  .smart-voice-status {
+    background: var(--glass-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smart-dock,
+  .smart-input-shell,
+  .smart-dock .smart-clear-btn,
+  .smart-dock .smart-mic-btn,
+  .smart-dock .send-btn,
+  .smart-quick-chip { transition: none !important; }
+  .smart-dock .send-btn:active,
+  .smart-dock .smart-clear-btn:active,
+  .smart-dock .smart-mic-btn:active,
+  .smart-quick-chip:active { transform: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .smart-input-shell,
+  .smart-live-preview { background: var(--glass-fallback) !important; }
+}

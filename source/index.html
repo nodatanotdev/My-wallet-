@@ -449,7 +449,7 @@ html[data-theme="dark"] .toast-action { color: var(--primary-strong); }
 .welcome-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; color: var(--muted); }
 
 /* Layout areas */
-.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "smart" "due" "recent"; gap: 16px; align-items: start; }
+.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "due" "recent"; gap: 16px; align-items: start; }
 .area-hero { grid-area: hero; min-width: 0; }
 .area-stats { grid-area: stats; min-width: 0; }
 .area-smart { grid-area: smart; min-width: 0; }
@@ -667,18 +667,18 @@ html[data-theme="dark"] .spinner { border-color: rgba(5, 36, 27, .25); border-to
 .tx-item:active { transform: scale(.995); }
 .tx-avatar { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; background: var(--cat-soft, var(--surface-2)); color: var(--cat-color, var(--text-soft)); }
 .tx-avatar .ic { width: 19px; height: 19px; }
-.tx-main { flex: 1; min-width: 0; }
-.tx-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tx-title { font-size: 13.5px; font-weight: 700; letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-main { flex: 1 1 0; min-width: 0; }
+.tx-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+.tx-title { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-note { font-size: 11.5px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.45; }
 .tx-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 10.5px; color: var(--faint); margin-top: 3px; line-height: 1.4; }
 .tx-meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
-.tx-side { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.tx-side { flex: none; min-width: 0; max-width: 45%; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 .tx-amount { font-size: 13.5px; font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tx-amount.is-in { color: var(--green); }
 .tx-amount.is-out { color: var(--text); }
 .tx-amount.is-muted { color: var(--muted); }
-.tx-effect { font-size: 10px; font-weight: 500; color: var(--faint); white-space: nowrap; }
+.tx-effect { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10px; font-weight: 500; color: var(--faint); white-space: nowrap; }
 .tx-item.is-paid .tx-title { color: var(--muted); }
 .tx-item.is-paid .tx-avatar { opacity: .72; }
 
@@ -1023,7 +1023,7 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   .page-container { padding: 30px 34px 44px; }
   .page-head { margin-top: 2px; margin-bottom: 24px; }
   .desktop-add { display: inline-flex; }
-  .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "smart" "due" "recent"; gap: 18px; }
+  .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "stats" "due" "recent"; gap: 18px; }
   .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .stat-value { font-size: 18px; }
   .balance-card { padding: 26px 28px 23px; min-height: 208px; border-radius: 30px; }
@@ -1037,7 +1037,7 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   .page-container { padding: 34px 40px 52px; }
   .home-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "hero smart" "stats due" "recent recent";
+    grid-template-areas: "hero stats" "due due" "recent recent";
     gap: 18px;
     align-items: start;
   }
@@ -1590,7 +1590,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-13">
+  <link rel="stylesheet" href="./design.css?v=20261227-15">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1677,7 +1677,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./viewport.js"></script>
 <script src="./motion.js"></script>
-<script src="./selects.js?v=20261227-13"></script>
+<script src="./selects.js?v=20261227-15"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -1923,7 +1923,10 @@ const state = {
   transactions: [],
   settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
   storageMode: 'LocalStorage',
-  smart: { text: '', listening: false, loading: false, preview: null, error: '', notice: '' },
+  smart: {
+    text: '', listening: false, loading: false, preview: null, error: '', notice: '',
+    focused: false, livePreview: null, liveText: '', liveOverride: false
+  },
   history: { search: '', type: 'all', period: 'all', category: 'all', status: 'all', account: 'all', limit: 25 },
   report: { monthKey: monthKeyOf(nowInitial), kind: 'expense', account: 'all' },
   online: navigator.onLine !== false,
@@ -3287,11 +3290,14 @@ function render() {
         <main class="${pageContainerClass()}" id="main-content">${currentPageHTML()}</main>
       </div>
     </div>
-    ${bottomNavHTML()}`;
+    ${bottomNavHTML()}
+    ${smartCardHTML()}`;
   if (window.MyWalletSelects) window.MyWalletSelects.enhance(app);
   const bar = document.getElementById('mobile-topbar');
   if (bar && window.scrollY > 4) bar.classList.add('is-scrolled');
   if (window.MyWalletMotion) window.MyWalletMotion.afterRender(app, motionSnapshot);
+  requestAnimationFrame(resizeSmartEditor);
+  if (window.MyWalletViewport) window.MyWalletViewport.refresh();
 }
 
 function navigate(page) {
@@ -3371,7 +3377,7 @@ function txItemHTML(tx, opts = {}) {
     const text = due.diff > 7 ? `Jatuh tempo ${due.label}` : due.label;
     duePart = `<span class="sep"></span><span class="tone-text-${due.tone}" style="font-weight:600">${esc(text)}</span>`;
   }
-  return `<button class="tx-item ${isParty && tx.status === 'paid' ? 'is-paid' : ''}" data-action="open-detail" data-id="${esc(tx.id)}">
+  return `<button class="tx-item ${isParty ? 'is-party' : ''} ${isParty && tx.status === 'paid' ? 'is-paid' : ''}" data-action="open-detail" data-id="${esc(tx.id)}">
     <span class="tx-avatar" style="${catStyle(cat)}">${icon(cat.icon)}</span>
     <span class="tx-main">
       <span class="tx-title-row"><span class="tx-title">${esc(title)}</span>${statusBadge}</span>
@@ -3515,48 +3521,104 @@ function smartPreviewHTML(p) {
   </div>`;
 }
 
+const SMART_PLACEHOLDERS = [
+  'Ketik: beli kopi 25rb, gaji 5jt, atau pulsa...',
+  'Contoh: Si Budi pinjam 50rb besok',
+  'Contoh: bayar utang Andi 100rb'
+];
+const SMART_PLACEHOLDERS_COMPACT = [
+  'Ketik: beli kopi 25rb...',
+  'Budi pinjam 50rb',
+  'Bayar utang 100rb'
+];
+const SMART_PLACEHOLDERS_TINY = [
+  'Ketik: kopi 25rb...',
+  'Budi pinjam 50rb',
+  'Bayar utang 100rb'
+];
+let smartPlaceholderIndex = 0;
+let smartPlaceholderTimer = 0;
+let smartLiveTimer = 0;
+
+function smartPlaceholderText() {
+  const list = window.innerWidth >= 480 ? SMART_PLACEHOLDERS
+    : window.innerWidth >= 340 ? SMART_PLACEHOLDERS_COMPACT : SMART_PLACEHOLDERS_TINY;
+  return list[smartPlaceholderIndex % list.length];
+}
+
+function smartMode(p) {
+  const type = p && TYPES.includes(p.type) ? p.type : 'neutral';
+  const icons = { income: 'arrow-down-left', expense: 'arrow-up-right', debt: 'landmark', receivable: 'hand-coins', neutral: 'sparkles' };
+  return { type, icon: icons[type] };
+}
+
+function smartLivePreviewHTML(p) {
+  if (!p) return '';
+  if (p.action === 'settle' && (!p.target || p.error)) {
+    return `<div class="smart-live-preview is-error" id="smart-live-preview" role="status">${icon('alert-circle')}<span>${esc(p.error || 'Pelunasan belum bisa diproses.')}</span></div>`;
+  }
+  const meta = TYPE_META[p.type];
+  const cat = getCategory(p.type, p.category);
+  const target = p.action === 'settle' ? p.target : null;
+  const amount = target ? target.amount : p.amount;
+  const account = target ? accountLabelFor(target) : accountLabelFor(p);
+  const typeLabel = p.action === 'settle' ? (p.type === 'debt' ? 'Pelunasan utang' : 'Penerimaan piutang') : meta.label;
+  const disabled = p.action === 'settle' ? 'disabled' : '';
+  return `<div class="smart-live-preview" id="smart-live-preview" aria-live="polite">
+    <button type="button" class="smart-preview-chip smart-preview-type mode-${p.type}" data-action="smart-live-type" aria-label="Ubah tipe transaksi, saat ini ${esc(typeLabel)}" title="Ketuk untuk mengubah tipe" ${disabled}>${icon(meta.icon)}<span>${esc(typeLabel)}</span></button>
+    <span class="smart-preview-amount">${formatRp(amount)}</span>
+    <button type="button" class="smart-preview-chip" data-action="smart-live-category" aria-label="Ubah kategori, saat ini ${esc(cat.label)}" title="Ketuk untuk mengubah kategori" ${disabled}>${icon(cat.icon)}<span>${esc(cat.label)}</span></button>
+    <span class="smart-preview-wallet">${icon('wallet')}<span>${esc(account)}</span></span>
+  </div>`;
+}
+
+function smartQuickChipsHTML() {
+  const s = state.smart;
+  const show = s.focused && !s.text.trim() && !s.loading && !s.preview;
+  const chips = [
+    ['+ Pemasukan', 'Gaji masuk 5jt'],
+    ['- Pengeluaran', 'Beli kopi 25rb'],
+    ['Transfer', 'Transfer ke Cash 100rb'],
+    ['Pulsa & Tagihan', 'Pulsa 100rb']
+  ];
+  return `<div class="smart-quick-chips" id="smart-quick-chips" aria-label="Saran cepat" ${show ? '' : 'hidden'}>
+    ${chips.map(([label, text]) => `<button type="button" class="smart-quick-chip" data-action="smart-quick" data-text="${esc(text)}">${esc(label)}</button>`).join('')}
+  </div>`;
+}
+
+function smartFeedbackHTML() {
+  const s = state.smart;
+  let html = '';
+  if (s.notice) html += `<div class="smart-dock-message is-info" role="status">${icon('info')}<span>${esc(s.notice)}</span></div>`;
+  if (s.error) html += `<div class="smart-dock-message is-error" role="alert">${icon('alert-circle')}<span>${esc(s.error)}</span></div>`;
+  if (s.preview) html += smartPreviewHTML(s.preview);
+  return html;
+}
+
 function smartCardHTML() {
   const s = state.smart;
-  const engine = effectiveEngineBadge();
-  const isAI = engine.provider !== 'local';
-  const examples = ['Beli nasi goreng 15rb', 'Gaji masuk 5jt', 'Si Budi pinjam 50rb besok', 'Saya pinjam 100rb dari Andi', 'Bayar utang Andi 100rb'];
+  const mode = smartMode(s.preview || s.livePreview);
+  const hasText = !!s.text.trim();
+  const expanded = hasText && s.text.includes('\n');
   const loading = s.loading;
   const listening = s.listening;
-  let feedback = '';
-  if (s.notice) feedback += `<div class="inline-info" style="margin-bottom:8px">${icon('info')}<span>${esc(s.notice)}</span></div>`;
-  if (s.error) feedback += `<div class="inline-error" role="alert">${icon('alert-circle')}<span>${esc(s.error)}</span></div>`;
-  return `<section class="card smart-card" id="smart-card" aria-label="Smart Input">
-    <div class="card-head smart-head">
-      <div class="smart-title">
-        <span class="sparkle-badge">${icon('sparkles')}</span>
-        <div class="smart-title-text"><h2>Smart Input</h2><p>Ketik atau ucapkan, kami yang catat.</p></div>
-      </div>
-      <button class="pill-engine ${isAI ? 'is-ai' : ''}" data-action="nav" data-page="settings" title="Atur mesin Smart Input di Pengaturan"><span class="dot"></span><span>${esc(engine.label)}</span>${icon('chevron-right')}</button>
-    </div>
-    <div class="smart-input-column">
-      <div class="smart-input-wrap ${listening ? 'is-listening' : ''}">
-        <div class="smart-input-body">
-          <div class="smart-input-field">
-            <span class="smart-input-leading" aria-hidden="true">${icon('pencil')}</span>
-            <textarea id="smart-text" rows="2" maxlength="500" placeholder="Contoh: beli nasi goreng 15rb pake cash" aria-label="Tulis transaksi dengan bahasa sehari-hari" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
-          </div>
-          <div class="smart-input-actions">
-            <button type="button" class="mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
-            <button type="button" class="send-btn ${s.text.trim() ? '' : 'is-empty'}" data-action="smart-submit" aria-label="Proses transaksi" title="Proses transaksi" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
-          </div>
-        </div>
+  const placeholder = smartPlaceholderText();
+  const live = !s.preview ? smartLivePreviewHTML(s.livePreview) : '';
+  const voice = listening ? `<div class="smart-voice-status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan transaksi, lalu tekan tombol berhenti.</span></div>` : '';
+  return `<section class="smart-dock ${listening ? 'is-listening' : ''}" id="smart-card" data-mode="${mode.type}" aria-label="Smart Input" aria-busy="${loading ? 'true' : 'false'}">
+    ${smartQuickChipsHTML()}
+    <div id="smart-live-preview-slot" class="smart-live-slot">${live}</div>
+    <div class="smart-feedback" id="smart-feedback">${smartFeedbackHTML()}</div>
+    <div id="smart-live-status" class="smart-live-status-slot">${voice}</div>
+    <div class="smart-input-shell ${hasText ? 'has-text' : ''} ${expanded ? 'is-expanded' : ''}">
+      <span class="smart-mode-icon mode-${mode.type}" aria-hidden="true">${icon(mode.icon)}</span>
+      <textarea id="smart-text" rows="1" maxlength="500" placeholder="${esc(placeholder)}" aria-label="Tulis transaksi dengan bahasa sehari-hari" aria-controls="smart-live-preview-slot" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
+      <div class="smart-input-actions">
+        ${hasText ? `<button type="button" class="smart-clear-btn" data-action="smart-clear" aria-label="Hapus teks" title="Hapus teks">${icon('x')}</button>` : ''}
+        <button type="button" class="mic-btn smart-mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
+        <button type="button" class="send-btn ${hasText ? 'is-ready' : 'is-empty'}" data-action="smart-submit" aria-label="${hasText ? 'Proses transaksi' : 'Tulis transaksi dahulu'}" title="${hasText ? 'Proses transaksi' : 'Tulis transaksi dahulu'}" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
       </div>
     </div>
-    <div id="smart-live-status">${listening ? `<div class="smart-voice-status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan transaksi, lalu tekan tombol berhenti.</span></div>` : ''}</div>
-    <div class="smart-examples" aria-label="Contoh kalimat">
-      ${examples.map((ex) => `<button type="button" class="example-chip" data-action="smart-example" data-text="${esc(ex)}">${esc(ex)}</button>`).join('')}
-    </div>
-    <div class="smart-foot">
-      <label class="switch-label" title="Kalau aktif, hasil Smart Input langsung disimpan tanpa kartu konfirmasi">
-        <input type="checkbox" data-change="smart-autosave" ${state.settings.smartAutoSave ? 'checked' : ''} aria-label="Langsung simpan tanpa konfirmasi"><span class="switch"></span><span>Langsung simpan tanpa konfirmasi</span>
-      </label>
-    </div>
-    <div class="smart-feedback" id="smart-feedback">${feedback}${smartPreviewHTML(s.preview)}</div>
   </section>`;
 }
 
@@ -3624,7 +3686,6 @@ function renderHomePage() {
     <div class="home-layout">
       <div class="area-hero">${balanceCardHTML(summary)}${accountCardsHTML()}</div>
       <div class="area-stats stats-grid">${statCardsHTML(summary)}</div>
-      <div class="area-smart">${smartCardHTML()}</div>
       <div class="area-due">${dueCardHTML()}</div>
       <div class="area-recent">${recentCardHTML()}</div>
     </div>
@@ -4727,6 +4788,24 @@ function openDueListModal() {
 let lastDeleted = null;
 
 /* ---------- Smart Input UI helpers ---------- */
+function resizeSmartEditor() {
+  const editor = document.getElementById('smart-text');
+  if (!editor) return;
+  if (!editor.value) editor.placeholder = smartPlaceholderText();
+  editor.style.height = '44px';
+  // Chromium includes a wrapped placeholder in scrollHeight. Measure the
+  // actual value instead so an empty idle bar stays at 44px.
+  const placeholder = editor.placeholder;
+  if (!editor.value && placeholder) editor.placeholder = '';
+  const measuredHeight = editor.scrollHeight;
+  if (placeholder) editor.placeholder = placeholder;
+  const height = Math.min(88, Math.max(44, measuredHeight));
+  editor.style.height = `${height}px`;
+  const shell = editor.closest('.smart-input-shell');
+  if (shell) shell.classList.toggle('is-expanded', height > 44 || editor.value.includes('\n'));
+  if (window.MyWalletViewport) window.MyWalletViewport.refresh();
+}
+
 function updateSmartUI() {
   const card = document.getElementById('smart-card');
   if (!card) return;
@@ -4735,25 +4814,28 @@ function updateSmartUI() {
   const next = tmp.firstElementChild;
   if (!next) return;
 
-  // Keep the editor and its buttons alive. Replacing the whole card on every
-  // parser/voice update disconnects a focused textarea and closes the mobile
-  // keyboard, especially in Android WebView.
+  // Keep the editor alive while the floating preview changes. Replacing the
+  // textarea would close the Android keyboard and lose the caret.
   const active = document.activeElement;
   const editor = card.querySelector('#smart-text');
   const editorWasActive = active === editor;
   const selectionStart = editorWasActive && typeof editor.selectionStart === 'number' ? editor.selectionStart : null;
   const selectionEnd = editorWasActive && typeof editor.selectionEnd === 'number' ? editor.selectionEnd : null;
   const activeAction = active && card.contains(active) && active.dataset ? active.dataset.action : '';
+  const activeText = active && card.contains(active) && active.dataset ? active.dataset.text || '' : '';
   const activeId = active && card.contains(active) ? active.id : '';
 
+  card.className = next.className;
+  card.dataset.mode = next.dataset.mode;
   card.setAttribute('aria-busy', state.smart.loading ? 'true' : 'false');
-  const wrap = card.querySelector('.smart-input-wrap');
-  const nextWrap = next.querySelector('.smart-input-wrap');
-  if (wrap && nextWrap) wrap.className = nextWrap.className;
+  const shell = card.querySelector('.smart-input-shell');
+  const nextShell = next.querySelector('.smart-input-shell');
+  if (shell && nextShell) shell.className = nextShell.className;
 
   const nextEditor = next.querySelector('#smart-text');
   if (editor && nextEditor) {
     if (editor.value !== nextEditor.value) editor.value = nextEditor.value;
+    editor.placeholder = nextEditor.placeholder;
     editor.readOnly = nextEditor.readOnly;
     editor.disabled = nextEditor.disabled;
     if (nextEditor.readOnly) editor.setAttribute('aria-busy', 'true');
@@ -4772,67 +4854,167 @@ function updateSmartUI() {
       else button.removeAttribute(name);
     }
   };
-  syncButton('.pill-engine');
   syncButton('#smart-mic');
   syncButton('.send-btn');
 
-  const liveStatus = card.querySelector('#smart-live-status');
-  const nextLiveStatus = next.querySelector('#smart-live-status');
-  if (liveStatus && nextLiveStatus && liveStatus.innerHTML !== nextLiveStatus.innerHTML) liveStatus.innerHTML = nextLiveStatus.innerHTML;
-  const autosave = card.querySelector('[data-change="smart-autosave"]');
-  const nextAutosave = next.querySelector('[data-change="smart-autosave"]');
-  if (autosave && nextAutosave) autosave.checked = nextAutosave.checked;
-  const feedback = card.querySelector('#smart-feedback');
-  const nextFeedback = next.querySelector('#smart-feedback');
-  if (feedback && nextFeedback && feedback.innerHTML !== nextFeedback.innerHTML) feedback.innerHTML = nextFeedback.innerHTML;
+  const actions = card.querySelector('.smart-input-actions');
+  const nextActions = next.querySelector('.smart-input-actions');
+  if (actions && nextActions) {
+    const clear = actions.querySelector('.smart-clear-btn');
+    const nextClear = nextActions.querySelector('.smart-clear-btn');
+    if (nextClear && !clear) actions.insertBefore(nextClear.cloneNode(true), actions.querySelector('#smart-mic'));
+    else if (!nextClear && clear) clear.remove();
+  }
+  const modeIcon = card.querySelector('.smart-mode-icon');
+  const nextModeIcon = next.querySelector('.smart-mode-icon');
+  if (modeIcon && nextModeIcon) {
+    modeIcon.className = nextModeIcon.className;
+    modeIcon.innerHTML = nextModeIcon.innerHTML;
+  }
 
-  // Restore focus only when it was already inside Smart Input. A tap on Send
-  // is allowed to keep focus on Send; Enter in the editor keeps the keyboard.
+  const syncSlot = (selector) => {
+    const current = card.querySelector(selector);
+    const nextSlot = next.querySelector(selector);
+    if (!current || !nextSlot) return;
+    if (selector === '#smart-quick-chips') current.hidden = nextSlot.hidden;
+    if (current.innerHTML !== nextSlot.innerHTML) current.innerHTML = nextSlot.innerHTML;
+  };
+  syncSlot('#smart-quick-chips');
+  syncSlot('#smart-live-preview-slot');
+  syncSlot('#smart-feedback');
+  syncSlot('#smart-live-status');
+
   if (editorWasActive && editor && !editor.disabled) {
     try { editor.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     if (selectionStart !== null && selectionEnd !== null) {
       try { editor.setSelectionRange(selectionStart, selectionEnd); } catch (e) { /* ignore */ }
     }
   } else if (activeAction || activeId) {
-    // Avoid CSS.escape: some Android WebViews used for offline installs do not
-    // provide it. IDs and action names are data, not selectors to interpolate.
     let restored = activeId ? document.getElementById(activeId) : null;
     if (!restored && activeAction) {
-      restored = [...card.querySelectorAll('[data-action]')].find((element) => element.dataset.action === activeAction) || null;
+      restored = [...card.querySelectorAll('[data-action]')].find((element) =>
+        element.dataset.action === activeAction && (!activeText || element.dataset.text === activeText)
+      ) || null;
     }
     if (restored && card.contains(restored) && !restored.disabled) {
       try { restored.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     }
   }
+  resizeSmartEditor();
+}
+
+function refreshSmartLivePreview() {
+  clearTimeout(smartLiveTimer);
+  const text = String(state.smart.text || '').trim();
+  state.smart.liveText = text;
+  if (!text || state.smart.loading || state.smart.preview) {
+    state.smart.livePreview = null;
+    updateSmartUI();
+    return;
+  }
+  try {
+    const now = new Date();
+    state.smart.livePreview = normalizeParsed(parseLocalSmart(text, now), 'local', now);
+  } catch (e) {
+    state.smart.livePreview = null;
+  }
+  updateSmartUI();
+}
+
+function scheduleSmartLivePreview() {
+  clearTimeout(smartLiveTimer);
+  state.smart.livePreview = null;
+  state.smart.liveText = String(state.smart.text || '').trim();
+  state.smart.liveOverride = false;
+  updateSmartUI();
+  smartLiveTimer = setTimeout(refreshSmartLivePreview, 120);
+}
+
+function overrideSmartLive(kind) {
+  const current = state.smart.livePreview;
+  if (!current || current.action === 'settle') return;
+  const next = { ...current };
+  if (kind === 'type') {
+    const type = TYPES[(TYPES.indexOf(current.type) + 1) % TYPES.length];
+    next.type = type;
+    next.action = 'create';
+    next.target = null;
+    next.error = '';
+    next.category = DEFAULT_CATEGORY[type];
+    if (type !== 'debt' && type !== 'receivable') {
+      next.party = '';
+      next.dueDate = null;
+    } else if (!next.party) {
+      next.party = current.party || '';
+    }
+  } else if (kind === 'category') {
+    const categories = CATEGORIES[current.type];
+    const index = categories.findIndex((category) => category.id === current.category);
+    next.category = categories[(index + 1) % categories.length].id;
+  } else return;
+  state.smart.livePreview = next;
+  state.smart.liveOverride = true;
+  state.smart.preview = null;
+  state.smart.error = '';
+  updateSmartUI();
 }
 function syncSmartSend() {
-  const send = document.querySelector('#smart-card .send-btn');
-  if (!send) return;
+  const card = document.getElementById('smart-card');
+  if (!card) return;
   const empty = !String(state.smart.text || '').trim();
-  // Keep the button tappable when empty so it can explain what to enter.
-  // Only an in-flight request disables it; this must match smartCardHTML().
-  send.disabled = state.smart.loading;
-  send.classList.toggle('is-empty', empty);
+  const send = card.querySelector('.send-btn');
+  if (send) {
+    // Keep the empty button tappable so it can explain what to enter.
+    send.disabled = state.smart.loading;
+    send.classList.toggle('is-empty', empty);
+    send.classList.toggle('is-ready', !empty);
+    send.setAttribute('aria-label', empty ? 'Tulis transaksi dahulu' : 'Proses transaksi');
+    send.setAttribute('title', empty ? 'Tulis transaksi dahulu' : 'Proses transaksi');
+  }
+  const shell = card.querySelector('.smart-input-shell');
+  if (shell) shell.classList.toggle('has-text', !empty);
+  const actions = card.querySelector('.smart-input-actions');
+  if (!actions) return;
+  let clear = actions.querySelector('.smart-clear-btn');
+  if (!empty && !clear) {
+    clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'smart-clear-btn';
+    clear.dataset.action = 'smart-clear';
+    clear.setAttribute('aria-label', 'Hapus teks');
+    clear.setAttribute('title', 'Hapus teks');
+    clear.innerHTML = icon('x');
+    actions.insertBefore(clear, actions.querySelector('#smart-mic'));
+  } else if (empty && clear) clear.remove();
 }
 function setSmartText(text) {
   state.smart.text = String(text ?? '').slice(0, 500);
   const ta = document.getElementById('smart-text');
   if (ta && ta.value !== state.smart.text) ta.value = state.smart.text;
   syncSmartSend();
+  resizeSmartEditor();
+  scheduleSmartLivePreview();
 }
 function clearSmartFeedback() {
   state.smart.error = '';
   state.smart.notice = '';
   state.smart.preview = null;
+  state.smart.liveOverride = false;
+  state.smart.livePreview = null;
   const fb = document.getElementById('smart-feedback');
   if (fb) fb.innerHTML = '';
 }
 function resetSmartAfterSave() {
+  clearTimeout(smartLiveTimer);
   state.smart.text = '';
   state.smart.preview = null;
   state.smart.error = '';
   state.smart.notice = '';
   state.smart.loading = false;
+  state.smart.livePreview = null;
+  state.smart.liveText = '';
+  state.smart.liveOverride = false;
+  state.smart.focused = false;
 }
 
 function txFromSmartPreview(p) {
@@ -4890,6 +5072,25 @@ function commitSmartPreview(preview) {
   return true;
 }
 
+function applySmartLiveOverride(preview, text) {
+  const s = state.smart;
+  const live = s.livePreview;
+  if (!s.liveOverride || !live || s.liveText !== String(text || '').trim()) return preview;
+  const next = { ...preview };
+  if (live.type !== preview.type) {
+    next.type = live.type;
+    next.action = 'create';
+    next.target = null;
+    next.error = '';
+    next.category = live.category;
+    next.party = live.party || '';
+    next.dueDate = live.dueDate || null;
+  } else if (live.category !== preview.category) {
+    next.category = live.category;
+  }
+  return next;
+}
+
 async function submitSmart(textOverride) {
   if (state.smart.loading) return;
   const text = String(textOverride !== undefined ? textOverride : state.smart.text || '').trim();
@@ -4916,6 +5117,7 @@ async function submitSmart(textOverride) {
     updateSmartUI();
     return;
   }
+  preview = applySmartLiveOverride(preview, text);
   state.smart.loading = false;
   state.smart.preview = preview;
   if (state.settings.smartAutoSave) {
@@ -4969,6 +5171,8 @@ function startVoice() {
     const ta = document.getElementById('smart-text');
     if (ta) ta.value = state.smart.text;
     syncSmartSend();
+    resizeSmartEditor();
+    scheduleSmartLivePreview();
   };
   rec.onerror = (event) => {
     const msg = voiceErrorMessage(event && event.error ? event.error : '');
@@ -5390,14 +5594,48 @@ function handleAction(action, el) {
       const focus = () => {
         const ta = document.getElementById('smart-text');
         if (!ta) return;
-        try { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ }
-        setTimeout(() => { try { ta.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 250);
+        state.smart.focused = true;
+        try { ta.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        updateSmartUI();
+        if (window.MyWalletViewport) window.MyWalletViewport.refresh();
       };
       if (state.page === 'home') { focus(); } else { navigate('home'); setTimeout(focus, 130); }
       break;
     }
     case 'smart-mic': startVoice(); break;
     case 'smart-submit': submitSmart(); break;
+    case 'smart-clear': {
+      if (state.smart.loading) break;
+      clearTimeout(smartLiveTimer);
+      state.smart.preview = null;
+      state.smart.error = '';
+      state.smart.notice = '';
+      state.smart.livePreview = null;
+      state.smart.liveText = '';
+      state.smart.liveOverride = false;
+      setSmartText('');
+      state.smart.focused = true;
+      updateSmartUI();
+      const editor = document.getElementById('smart-text');
+      if (editor) { try { editor.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      break;
+    }
+    case 'smart-quick': {
+      if (state.smart.loading) break;
+      state.smart.preview = null;
+      state.smart.error = '';
+      state.smart.notice = '';
+      state.smart.livePreview = null;
+      state.smart.liveOverride = false;
+      setSmartText(el.dataset.text || '');
+      state.smart.focused = true;
+      updateSmartUI();
+      const editor = document.getElementById('smart-text');
+      if (editor) { try { editor.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      break;
+    }
+    case 'smart-live-type': overrideSmartLive('type'); break;
+    case 'smart-live-category': overrideSmartLive('category'); break;
     case 'smart-example': {
       if (state.smart.loading) break;
       state.smart.text = el.dataset.text || '';
@@ -5534,7 +5772,7 @@ function bindEvents() {
       return;
     }
     if (target.matches('[data-backdrop]')) { closeModal(); return; }
-    const smartWrap = target.closest('.smart-input-wrap');
+    const smartWrap = target.closest('.smart-input-shell');
     if (smartWrap && !target.closest('button, input, textarea, select, a, label')) {
       // A tap on the input chrome should focus the editor, not do nothing.
       // Use click so the browser has already determined the original tap target.
@@ -5567,8 +5805,11 @@ function bindEvents() {
     }
     if (t.id === 'smart-text') {
       state.smart.text = t.value;
+      state.smart.focused = true;
       if (state.smart.error || state.smart.preview || state.smart.notice) clearSmartFeedback();
       syncSmartSend();
+      resizeSmartEditor();
+      scheduleSmartLivePreview();
       return;
     }
     if (t.id === 'history-search') {
@@ -5663,6 +5904,29 @@ function bindEvents() {
       saveTxFromForm();
     }
   });
+
+  document.addEventListener('focusin', (e) => {
+    if (e.target && e.target.id === 'smart-text') {
+      state.smart.focused = true;
+      updateSmartUI();
+    }
+  });
+  document.addEventListener('focusout', (e) => {
+    if (!e.target || e.target.id !== 'smart-text') return;
+    setTimeout(() => {
+      const active = document.activeElement;
+      state.smart.focused = !!(active && active.closest && active.closest('#smart-card'));
+      updateSmartUI();
+    }, 0);
+  });
+  if (!smartPlaceholderTimer) {
+    smartPlaceholderTimer = setInterval(() => {
+      const editor = document.getElementById('smart-text');
+      if (!editor || state.smart.text || document.activeElement === editor) return;
+      smartPlaceholderIndex = (smartPlaceholderIndex + 1) % SMART_PLACEHOLDERS.length;
+      editor.placeholder = smartPlaceholderText();
+    }, 5200);
+  }
 
   window.addEventListener('hashchange', handleRoute);
   window.addEventListener('scroll', () => {

@@ -64,6 +64,9 @@
     root.style.setProperty('--vv-top-inset', `${state.offsetTop}px`);
     const nav = document.querySelector('.bottom-nav');
     const navHeight = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 0;
+    const dock = document.querySelector('#smart-card');
+    const dockHeight = dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().height : 58;
+    root.style.setProperty('--smart-dock-height', `${dockHeight}px`);
     const reserve = state.bottomInset + (state.keyboard ? 16 : navHeight + 24);
     root.style.setProperty('--focus-bottom-reserve', `${reserve}px`);
     const changed = keyboardOpen !== state.keyboard;
