@@ -11,8 +11,8 @@
   const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const transparencyQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-transparency: reduce)') : null;
   const palettes = {
-    light: { star: '132,96,34', core: '166,124,45', glint: '166,124,45', meteor: '166,124,45', opacity: .58 },
-    dark: { star: '241,210,127', core: '255,250,240', glint: '224,184,95', meteor: '241,210,127', opacity: .72 }
+    light: { star: '132,96,34', core: '166,124,45', glint: '166,124,45', meteor: '166,124,45', opacity: .68, headAlpha: .38 },
+    dark: { star: '241,210,127', core: '255,250,240', glint: '224,184,95', meteor: '241,210,127', opacity: .84, headAlpha: .68 }
   };
 
   let theme = 'light';
@@ -117,10 +117,18 @@
     const tailY = y - meteor.dy * .48;
     const gradient = ctx.createLinearGradient(tailX, tailY, x, y);
     gradient.addColorStop(0, `rgba(${palette.meteor},0)`);
-    gradient.addColorStop(1, `rgba(${palette.meteor},.42)`);
+    gradient.addColorStop(1, `rgba(${palette.meteor},.58)`);
     ctx.globalAlpha = 1;
+    // A restrained head glow keeps meteors visible without becoming a flash.
+    const headGlow = ctx.createRadialGradient(x, y, 0, x, y, 11);
+    headGlow.addColorStop(0, `rgba(${palette.core},${palette.headAlpha})`);
+    headGlow.addColorStop(1, `rgba(${palette.meteor},0)`);
+    ctx.fillStyle = headGlow;
+    ctx.beginPath();
+    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = gradient;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(tailX, tailY);
     ctx.lineTo(x, y);
@@ -135,14 +143,14 @@
 
     stars.forEach((star) => {
       const twinkle = animate ? .82 + .18 * Math.sin(time * .001 * star.speed + star.phase) : 1;
-      const alpha = Math.min(.7, star.alpha * twinkle * palette.opacity);
-      const size = star.size * 6;
+      const alpha = Math.min(.82, star.alpha * twinkle * palette.opacity);
+      const size = star.size * 8;
       ctx.globalAlpha = alpha;
       ctx.drawImage(sprites[theme], star.x - size / 2, star.y - size / 2, size, size);
       ctx.globalAlpha = Math.min(1, alpha * 1.8);
       ctx.fillStyle = `rgb(${palette.core})`;
       ctx.beginPath();
-      ctx.arc(star.x, star.y, Math.max(.35, star.size * .38), 0, Math.PI * 2);
+      ctx.arc(star.x, star.y, Math.max(.4, star.size * .42), 0, Math.PI * 2);
       ctx.fill();
     });
 

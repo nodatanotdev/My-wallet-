@@ -1386,7 +1386,58 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   .boot-splash, #onboarding-root { background: var(--bg) !important; }
   .sheet-foot { background: var(--glass-fallback) !important; }
 }
+  /* Motion refinement — the existing Glass Vault palette remains intact. */
+  :root {
+    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --nav-height: 78px;
+    --starfield-opacity: .78;
+  }
+  html[data-theme="dark"] { --starfield-opacity: .86; }
 
+  /* Keep the five navigation targets on one baseline and let the raised FAB
+     use the same center column without changing the safe-area height. */
+  .bottom-nav {
+    height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    overflow: visible;
+  }
+  .nav-item {
+    min-width: 0; min-height: 56px; height: 100%; padding: 5px 2px 4px; gap: 4px;
+  }
+  .nav-item .ic, .nav-ic-wrap { flex: none; }
+  .nav-ic-wrap { width: 44px; height: 26px; }
+  .nav-fab { min-width: 0; height: 100%; align-items: flex-start; }
+  .nav-fab-btn {
+    width: 56px; height: 56px; margin-top: -20px;
+    border: 3px solid var(--bg);
+  }
+
+  /* SVG donut and GPU-friendly progress transforms. */
+  .donut { overflow: hidden; }
+  .donut-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .donut::after { z-index: 0; }
+  .donut-hole { z-index: 1; }
+  .donut-segment, .breakdown-fill { transition: none; }
+  .breakdown-fill { transform-origin: left center; }
+  .balance-amount, .stat-value, .summary-tile-value, .donut-hole strong { font-variant-numeric: tabular-nums; }
+
+  /* One curve for CSS transitions; JS uses the same curve. */
+  *, *::before, *::after {
+    animation-timing-function: var(--motion-ease) !important;
+    transition-timing-function: var(--motion-ease) !important;
+  }
+  /* Entrances are orchestrated once by motion.js, never replayed by render(). */
+  .page, .preview-card { animation: none !important; }
+  .btn, .icon-btn, .nav-fab-btn, .stat-card, .tx-item, .seg-btn, .chip, .nav-item { transition-duration: 100ms; }
+  .btn:active, .icon-btn:active, .nav-fab-btn:active, .stat-card:active, .tx-item:active, .seg-btn:active, .chip:active, .nav-item:active {
+    transform: scale(.96);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page, .preview-card, .splash-card, .sheet, .modal-backdrop { animation: none !important; }
+    html { scroll-behavior: auto; }
+  }
   </style>
 </head>
 <body>
@@ -1472,6 +1523,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./starfield.js"></script>
+<script src="./motion.js"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -2754,7 +2806,7 @@ function mobileTopbarHTML() {
   return `<header class="mobile-topbar" id="mobile-topbar">
     <button class="brand" data-action="nav" data-page="home">
       ${brandMark()}
-      <span class="brand-text"><span class="brand-name">My<em>Wallet</em></span><span class="brand-tag">Keuangan, lebih rapi.</span></span>
+      <span class="brand-text"><span class="brand-name">My<em>Wallet</em></span><span class="brand-tag">Dompet Digitalmu</span></span>
     </button>
     <div class="topbar-actions">
       <span id="online-pill-slot">${!state.online ? `<span class="offline-pill" title="Tidak ada koneksi internet">${icon('wifi-off', 'ic-xs')} Offline</span>` : ''}</span>
@@ -2776,7 +2828,7 @@ function sidebarHTML() {
     <div class="side-brand">
       <button class="brand" data-action="nav" data-page="home">
         ${brandMark()}
-        <span class="brand-text"><span class="brand-name">My<em>Wallet</em></span><span class="brand-tag">Keuangan, lebih rapi.</span></span>
+        <span class="brand-text"><span class="brand-name">My<em>Wallet</em></span><span class="brand-tag">Dompet Digitalmu</span></span>
       </button>
     </div>
     <button class="btn btn-primary btn-block btn-lg" data-action="open-add">${icon('plus')} Tambah Transaksi</button>
@@ -2906,6 +2958,7 @@ function render() {
   if (onboardingRoot) { onboardingRoot.hidden = true; onboardingRoot.innerHTML = ''; }
   app.removeAttribute('inert');
   app.removeAttribute('aria-hidden');
+  const motionSnapshot = window.MyWalletMotion ? window.MyWalletMotion.beforeRender(app) : null;
   app.innerHTML = `<div class="app-shell">
       ${sidebarHTML()}
       <div class="app-main">
@@ -2916,6 +2969,7 @@ function render() {
     ${bottomNavHTML()}`;
   const bar = document.getElementById('mobile-topbar');
   if (bar && window.scrollY > 4) bar.classList.add('is-scrolled');
+  if (window.MyWalletMotion) window.MyWalletMotion.afterRender(app, motionSnapshot);
 }
 
 function navigate(page) {
@@ -3041,7 +3095,7 @@ function balanceCardHTML(summary) {
       </div>
       <button class="icon-btn glass" data-action="toggle-balance" aria-label="${hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}" title="${hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}">${icon(hide ? 'eye-off' : 'eye')}</button>
     </div>
-    <div class="balance-amount ${hide ? 'is-hidden' : ''}" aria-label="${hide ? 'Saldo disembunyikan' : 'Saldo ' + formatRp(summary.balance)}">${hide ? 'Rp••••••••' : formatRp(summary.balance)}</div>
+    <div class="balance-amount ${hide ? 'is-hidden' : ''}" ${hide ? '' : `data-counter-key="balance" data-counter-value="${summary.balance}" data-counter-label="Saldo"`} aria-label="${hide ? 'Saldo disembunyikan' : 'Saldo ' + formatRp(summary.balance)}">${hide ? 'Rp••••••••' : formatRp(summary.balance)}</div>
     <div class="balance-bottom">
       <span class="balance-chip ${net < 0 ? 'is-negative' : ''}" title="Pemasukan dikurangi pengeluaran bulan ini">${icon(net < 0 ? 'trending-down' : 'trending-up')} ${esc(netLabel)}</span>
       <span class="balance-foot">${icon('shield-check')} Tersimpan di perangkat</span>
@@ -3054,7 +3108,7 @@ function statCardHTML(type, label, value, sub) {
   return `<button class="stat-card tone-${meta.tone}" data-action="open-type" data-type="${type}">
     <span class="stat-top"><span class="stat-icon">${icon(meta.icon)}</span>${icon('arrow-up-right', 'stat-arrow')}</span>
     <span class="stat-label">${label}</span>
-    <strong class="stat-value">${formatRp(value)}</strong>
+    <strong class="stat-value" data-counter-key="stat-${type}" data-counter-value="${value}" data-counter-label="${label}">${formatRp(value)}</strong>
     <span class="stat-sub">${sub}</span>
     <span class="sr-only">Lihat riwayat.</span>
   </button>`;
@@ -3202,7 +3256,7 @@ function dueCardHTML() {
 }
 
 function recentCardHTML() {
-  const list = sortTxDesc(state.transactions).slice(0, 5);
+  const list = sortTxDesc(state.transactions).slice(0, 8);
   const head = `<div class="card-head">
     <div><h2 class="card-title">Transaksi Terbaru</h2><p class="card-desc">${state.transactions.length ? `Total ${state.transactions.length} catatan tersimpan.` : 'Belum ada catatan.'}</p></div>
     ${state.transactions.length ? `<button class="link-btn" data-action="go-history">Lihat semua ${icon('chevron-right')}</button>` : ''}
@@ -3224,7 +3278,7 @@ function renderHomePage() {
   const summary = computeSummary();
   const greeting = greetingByHour();
   const title = state.settings.name ? `Hai, ${state.settings.name}` : 'Keuanganmu, lebih rapi.';
-  return `<section class="page home-page" aria-label="Beranda">
+  return `<section class="page home-page" data-page="home" aria-label="Beranda">
     <div class="page-head">
       <div>
         <p class="eyebrow">${icon('sparkles', 'ic-xs')} ${greeting}</p>
@@ -3349,7 +3403,7 @@ function renderHistoryPage() {
   const statusDisabled = h.type === 'income' || h.type === 'expense';
   const typeChip = (value, label, dot) => `<button class="chip ${h.type === value ? 'is-active' : ''}" data-action="history-type" data-value="${value}">${dot ? `<span class="dot" style="--chip-dot:${dot}"></span>` : ''}${label}</button>`;
   const periodChip = (value, label) => `<button class="chip ${h.period === value ? 'is-active' : ''}" data-action="history-period" data-value="${value}">${label}</button>`;
-  return `<section class="page" aria-label="Riwayat transaksi">
+  return `<section class="page" data-page="history" aria-label="Riwayat transaksi">
     <div class="page-head">
       <div>
         <p class="eyebrow">${icon('history', 'ic-xs')} Catatan keuangan</p>
@@ -3431,35 +3485,39 @@ function pctLabel(amount, total) {
 function reportsChartHTML(list, kind) {
   const { total, entries } = categoryTotals(list, kind);
   const kindLabel = kind === 'expense' ? 'Pengeluaran' : 'Pemasukan';
+  const monthKey = state.report.monthKey;
   const head = `<div class="card-head chart-head">
-    <div><h2 class="card-title">Komposisi ${kindLabel}</h2><p class="card-desc">${formatMonthLabel(state.report.monthKey)}</p></div>
+    <div><h2 class="card-title">Komposisi ${kindLabel}</h2><p class="card-desc">${formatMonthLabel(monthKey)}</p></div>
     <div class="segment-control" role="group" aria-label="Pilih jenis laporan">
       <button class="seg-btn ${kind === 'expense' ? 'is-active' : ''}" data-action="report-kind" data-kind="expense">Pengeluaran</button>
       <button class="seg-btn ${kind === 'income' ? 'is-active' : ''}" data-action="report-kind" data-kind="income">Pemasukan</button>
     </div>
   </div>`;
-  if (!entries.length) {
-    return `<section class="card chart-card" aria-label="Komposisi ${kindLabel}">${head}
-      <div class="donut-layout">
-        <div class="donut-wrap"><div class="donut" style="--donut-bg:${donutBackground([], 0)}"></div>
-          <div class="donut-hole"><span>Total</span><strong>${formatRp(0)}</strong></div></div>
-        <p class="muted" style="font-size:12.5px;line-height:1.6;text-align:center;flex:1">Belum ada ${kindLabel.toLowerCase()} pada bulan ini. Tambahkan transaksi, atau pilih bulan lain.</p>
-      </div>
-    </section>`;
-  }
+  const circumference = 2 * Math.PI * 70;
+  const hasPositiveTotal = total > 0;
+  const denominator = hasPositiveTotal ? total : 1;
+  let accumulated = 0;
+  const segments = entries.map((entry) => {
+    const start = hasPositiveTotal ? (accumulated / denominator) * circumference : 0;
+    const length = hasPositiveTotal ? Math.max(0, (entry.amount / denominator) * circumference) : 0;
+    accumulated += entry.amount;
+    return `<circle class="donut-segment" data-category="${esc(entry.cat.id)}" data-color="${esc(entry.cat.color)}" data-start="${start}" data-length="${length}" cx="90" cy="90" r="70" fill="none" stroke="${esc(entry.cat.color)}" stroke-width="25" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-start}"></circle>`;
+  }).join('');
   const legend = entries.map((e) => `<div class="legend-row">
       <span class="legend-dot" style="background:${e.cat.color}"></span>
       <span class="legend-name">${esc(e.cat.label)}</span>
       <span class="legend-val">${formatRp(e.amount)}</span>
       <span class="legend-pct">${pctLabel(e.amount, total)}</span>
     </div>`).join('');
-  return `<section class="card chart-card" aria-label="Komposisi ${kindLabel}">${head}
+  const emptyCopy = entries.length ? '' : `<p class="muted" style="font-size:12.5px;line-height:1.6;text-align:center;flex:1">Belum ada ${kindLabel.toLowerCase()} pada bulan ini. Tambahkan transaksi, atau pilih bulan lain.</p>`;
+  return `<section class="card chart-card chart-composition" data-chart="composition" data-kind="${kind}" data-month="${monthKey}" aria-label="Komposisi ${kindLabel}">${head}
     <div class="donut-layout">
-      <div class="donut-wrap">
-        <div class="donut" style="--donut-bg:${donutBackground(entries, total)}"></div>
-        <div class="donut-hole"><span>Total ${kindLabel}</span><strong>${formatRp(total)}</strong></div>
+      <div class="donut-wrap" data-donut-chart data-chart-key="composition" data-total="${total}">
+        <div class="donut" style="--donut-bg:var(--surface-3)"><svg class="donut-svg" viewBox="0 0 180 180" aria-hidden="true"><g class="donut-segments" transform="rotate(-90 90 90)">${segments}</g></svg></div>
+        <div class="donut-hole"><span>Total ${kindLabel}</span><strong data-counter-key="composition-total" data-counter-value="${total}" data-counter-label="Total ${kindLabel}">${formatRp(total)}</strong></div>
       </div>
-      <div class="donut-legend">${legend}</div>
+      ${entries.length ? `<div class="donut-legend">${legend}</div>` : ''}
+      ${emptyCopy}
     </div>
   </section>`;
 }
@@ -3467,25 +3525,29 @@ function reportsChartHTML(list, kind) {
 function reportsBreakdownHTML(list, kind) {
   const { total, entries } = categoryTotals(list, kind);
   const kindLabel = kind === 'expense' ? 'Pengeluaran' : 'Pemasukan';
+  const monthKey = state.report.monthKey;
   const head = `<div class="card-head">
     <div><h2 class="card-title">Rincian Kategori</h2><p class="card-desc">${entries.length ? `${entries.length} kategori · ${formatRp(total)}` : 'Belum ada data pada bulan ini.'}</p></div>
   </div>`;
   if (!entries.length) {
-    return `<section class="card chart-card" aria-label="Rincian kategori">${head}
+    return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" aria-label="Rincian kategori">${head}
       <div class="empty-mini"><span class="empty-mini-ic">${icon(kind === 'expense' ? 'receipt' : 'wallet')}</span><strong>Belum ada ${kindLabel.toLowerCase()}</strong><span>Rincian per kategori akan muncul setelah ada transaksi di bulan ini.</span></div>
     </section>`;
   }
   const max = entries[0].amount || 1;
-  const rows = entries.map((e) => `<div class="breakdown-row">
+  const rows = entries.map((e) => {
+    const width = Math.max(3, Math.round((e.amount / max) * 100));
+    return `<div class="breakdown-row" data-category="${esc(e.cat.id)}">
       <div class="breakdown-top">
         <span class="breakdown-icon" style="${catStyle(e.cat)}">${icon(e.cat.icon)}</span>
         <span class="breakdown-name">${esc(e.cat.label)}</span>
         <span class="breakdown-count">${e.count}×</span>
         <span class="breakdown-amount">${formatRp(e.amount)}</span>
       </div>
-      <div class="breakdown-bar"><div class="breakdown-fill" style="width:${Math.max(3, Math.round((e.amount / max) * 100))}%;background:${e.cat.color}"></div></div>
-    </div>`).join('');
-  return `<section class="card chart-card" aria-label="Rincian kategori">${head}<div class="breakdown-list">${rows}</div>
+      <div class="breakdown-bar"><div class="breakdown-fill" data-target-width="${width}" style="width:${width}%;background:${e.cat.color}"></div></div>
+    </div>`;
+  }).join('');
+  return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" aria-label="Rincian kategori">${head}<div class="breakdown-list" data-breakdown-chart data-chart-key="breakdown">${rows}</div>
     <div class="report-note">${icon('info')}<span>Persentase dihitung dari total ${kindLabel.toLowerCase()} bulan ini. Pokok pinjaman (utang/piutang) tidak dihitung sebagai pemasukan atau pengeluaran.</span></div>
   </section>`;
 }
@@ -3498,11 +3560,11 @@ function renderReportsPage() {
   const net = monthly.income - monthly.expense;
   const nowMonth = monthKeyOf(new Date());
   const snapshot = computeSummary(state.transactions);
-  const tile = (tone, ic, label, value, cls = '') => `<div class="summary-tile tone-${tone}">
+  const tile = (tone, ic, label, value, cls = '', counterKey = '', counterFormat = 'rp') => `<div class="summary-tile tone-${tone}">
       <div class="summary-tile-head">${icon(ic)}<span>${label}</span></div>
-      <div class="summary-tile-value ${cls}">${value}</div>
+      <div class="summary-tile-value ${cls}" ${counterKey ? `data-counter-key="${counterKey}" data-counter-value="${counterKey === 'report-net' ? net : (tone === 'green' ? monthly.income : monthly.expense)}" data-counter-format="${counterFormat}" data-counter-label="${label}"` : ''}>${value}</div>
     </div>`;
-  return `<section class="page" aria-label="Laporan keuangan">
+  return `<section class="page reports-page" data-page="reports" data-report-month="${monthKey}" data-report-kind="${kind}" aria-label="Laporan keuangan">
     <div class="page-head">
       <div>
         <p class="eyebrow">${icon('chart', 'ic-xs')} Ringkasan bulanan</p>
@@ -3519,9 +3581,9 @@ function renderReportsPage() {
       <button class="btn btn-ghost btn-sm" data-action="report-current" ${monthKey === nowMonth ? 'disabled' : ''} title="${monthKey === nowMonth ? 'Sedang menampilkan bulan ini' : 'Kembali ke bulan ini'}">${icon('calendar')} Bulan ini</button>
     </div>
     <div class="report-summary">
-      ${tile('green', 'arrow-down-left', 'Pemasukan', formatRp(monthly.income))}
-      ${tile('coral', 'arrow-up-right', 'Pengeluaran', formatRp(monthly.expense))}
-      ${tile('blue', 'wallet', 'Arus Kas Bersih', formatSignedRp(net), net > 0 ? 'is-pos' : net < 0 ? 'is-neg' : '')}
+      ${tile('green', 'arrow-down-left', 'Pemasukan', formatRp(monthly.income), '', 'report-income')}
+      ${tile('coral', 'arrow-up-right', 'Pengeluaran', formatRp(monthly.expense), '', 'report-expense')}
+      ${tile('blue', 'wallet', 'Arus Kas Bersih', formatSignedRp(net), net > 0 ? 'is-pos' : net < 0 ? 'is-neg' : '', 'report-net', 'signed-rp')}
     </div>
     <div class="report-grid">
       ${reportsChartHTML(list, kind)}
@@ -3661,7 +3723,7 @@ function renderSettingsPage() {
       : 'Di Chrome/Edge Android, buka menu ⋮ lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”. Di iPhone/iPad, buka Bagikan → “Tambah ke Layar Utama”.';
   const count = state.transactions.length;
   const unpaid = state.transactions.filter((t) => (t.type === 'debt' || t.type === 'receivable') && t.status === 'unpaid').length;
-  return `<section class="page" aria-label="Pengaturan">
+  return `<section class="page" data-page="settings" aria-label="Pengaturan">
     <div class="page-head">
       <div>
         <p class="eyebrow">${icon('settings', 'ic-xs')} Sesuaikan aplikasi</p>
@@ -4431,14 +4493,20 @@ function toggleTxStatus(id) {
   const label = tx.type === 'debt' ? 'Utang' : 'Piutang';
   showToast(becomingPaid ? `${label} ditandai lunas.` : `${label} ditandai belum lunas.`);
 }
-function deleteTransaction(id) {
+async function deleteTransaction(id) {
   const idx = state.transactions.findIndex((t) => t.id === id);
   if (idx < 0) { closeModal(); return; }
   const [tx] = state.transactions.splice(idx, 1);
   lastDeleted = tx;
+  const app = document.getElementById('app');
+  const motion = window.MyWalletMotion;
+  const row = app ? [...app.querySelectorAll('.tx-item[data-id]')].find((item) => item.dataset.id === id) : null;
+  const positions = motion && app ? motion.captureRowPositions(app) : null;
   closeModal();
   persist();
+  if (row && motion) await motion.collapse(row);
   render();
+  if (motion && positions) motion.flipRows(positions);
   showToast(`Transaksi ${formatRp(tx.amount)} dihapus.`, {
     actionLabel: 'Urungkan', duration: 6500,
     onAction: () => {
@@ -5085,6 +5153,7 @@ function registerServiceWorker() {
 /* ---------- Boot ---------- */
 function revealBootContent() {
   document.documentElement.classList.remove('booting');
+  if (window.MyWalletMotion) window.MyWalletMotion.flush();
   const input = document.getElementById('onboarding-name');
   if (input && !input.value) {
     requestAnimationFrame(() => {

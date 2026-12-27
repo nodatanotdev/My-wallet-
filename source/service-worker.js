@@ -6,6 +6,7 @@ const APP_SHELL = [
   './index.html',
   './manifest.json',
   './starfield.js',
+  './motion.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -17,8 +18,11 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
+    // Bypass stale HTTP-cache entries on every SW install. The public version
+    // and internal cache key stay 1.0.0; a failed offline install leaves the
+    // previous complete cache untouched because addAll is atomic.
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
