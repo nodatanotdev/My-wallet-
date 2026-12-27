@@ -1590,7 +1590,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css">
+  <link rel="stylesheet" href="./design.css?v=20261227-12">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1677,7 +1677,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./viewport.js"></script>
 <script src="./motion.js"></script>
-<script src="./selects.js"></script>
+<script src="./selects.js?v=20261227-12"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -3533,11 +3533,16 @@ function smartCardHTML() {
       </div>
       <button class="pill-engine ${isAI ? 'is-ai' : ''}" data-action="nav" data-page="settings" title="Atur mesin Smart Input di Pengaturan"><span class="dot"></span><span>${esc(engine.label)}</span>${icon('chevron-right')}</button>
     </div>
-    <div class="smart-input-wrap ${listening ? 'is-listening' : ''}">
-      <textarea id="smart-text" rows="2" maxlength="500" placeholder="Contoh: beli nasi goreng 15rb pake cash" aria-label="Tulis transaksi dengan bahasa sehari-hari" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
-      <div class="smart-input-actions">
-        <button type="button" class="mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
-        <button type="button" class="send-btn ${s.text.trim() ? '' : 'is-empty'}" data-action="smart-submit" aria-label="Proses transaksi" title="Proses transaksi" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
+    <div class="smart-input-column">
+      <div class="smart-input-wrap ${listening ? 'is-listening' : ''}">
+        <div class="smart-input-field">
+          <span class="smart-input-leading" aria-hidden="true">${icon('pencil')}</span>
+          <textarea id="smart-text" rows="2" maxlength="500" placeholder="Contoh: beli nasi goreng 15rb pake cash" aria-label="Tulis transaksi dengan bahasa sehari-hari" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
+        </div>
+        <div class="smart-input-actions">
+          <button type="button" class="mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
+          <button type="button" class="send-btn ${s.text.trim() ? '' : 'is-empty'}" data-action="smart-submit" aria-label="Proses transaksi" title="Proses transaksi" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
+        </div>
       </div>
     </div>
     <div id="smart-live-status">${listening ? `<div class="smart-voice-status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan transaksi, lalu tekan tombol berhenti.</span></div>` : ''}</div>
