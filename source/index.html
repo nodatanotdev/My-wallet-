@@ -1590,7 +1590,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-15">
+  <link rel="stylesheet" href="./design.css?v=20261227-17">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1677,7 +1677,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./viewport.js"></script>
 <script src="./motion.js"></script>
-<script src="./selects.js?v=20261227-15"></script>
+<script src="./selects.js?v=20261227-17"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -4792,17 +4792,20 @@ function resizeSmartEditor() {
   const editor = document.getElementById('smart-text');
   if (!editor) return;
   if (!editor.value) editor.placeholder = smartPlaceholderText();
-  editor.style.height = '44px';
+  const styles = getComputedStyle(editor);
+  const minHeight = parseFloat(styles.minHeight) || 96;
+  const maxHeight = parseFloat(styles.maxHeight) || 150;
+  editor.style.height = `${minHeight}px`;
   // Chromium includes a wrapped placeholder in scrollHeight. Measure the
-  // actual value instead so an empty idle bar stays at 44px.
+  // actual value instead so an empty idle editor keeps its reference height.
   const placeholder = editor.placeholder;
   if (!editor.value && placeholder) editor.placeholder = '';
   const measuredHeight = editor.scrollHeight;
   if (placeholder) editor.placeholder = placeholder;
-  const height = Math.min(88, Math.max(44, measuredHeight));
+  const height = Math.min(maxHeight, Math.max(minHeight, measuredHeight));
   editor.style.height = `${height}px`;
   const shell = editor.closest('.smart-input-shell');
-  if (shell) shell.classList.toggle('is-expanded', height > 44 || editor.value.includes('\n'));
+  if (shell) shell.classList.toggle('is-expanded', height > minHeight || editor.value.includes('\n'));
   if (window.MyWalletViewport) window.MyWalletViewport.refresh();
 }
 
