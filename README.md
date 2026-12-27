@@ -24,4 +24,8 @@ Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/
 
 ## Deployment
 
-Project Vercel bernama **MyWallet** menggunakan source statis dari direktori `source/`. Tidak ada custom domain yang dikonfigurasi oleh repository ini.
+Project Vercel menggunakan slug lowercase **`mywallet`** karena Vercel hanya mengizinkan nama project lowercase; identitas produk dan logo tetap **MyWallet**. Deployment menggunakan source statis dari direktori `source/`.
+
+- Produksi: https://mywallet-ochre.vercel.app/
+- Tidak ada custom domain yang dikonfigurasi.
+- `applicationId` Capacitor tetap `id.rapiuang.app`; target deployment ini adalah PWA/web, bukan build APK baru.
