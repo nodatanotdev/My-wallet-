@@ -1590,7 +1590,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-17">
+  <link rel="stylesheet" href="./design.css?v=20261227-18">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1677,7 +1677,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./viewport.js"></script>
 <script src="./motion.js"></script>
-<script src="./selects.js?v=20261227-17"></script>
+<script src="./selects.js?v=20261227-18"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -3195,7 +3195,7 @@ function currentPageHTML() {
 function pageContainerClass() {
   if (state.page === 'settings') return 'page-container narrow';
   if (state.page === 'reports' || state.page === 'history') return 'page-container mid';
-  return 'page-container';
+  return 'page-container home-page-container';
 }
 
 function needsOnboarding() {
@@ -3291,7 +3291,8 @@ function render() {
       </div>
     </div>
     ${bottomNavHTML()}
-    ${smartCardHTML()}`;
+    ${state.page === 'home' ? '' : smartCardHTML()}`;
+  document.documentElement.classList.toggle('home-route', state.page === 'home');
   if (window.MyWalletSelects) window.MyWalletSelects.enhance(app);
   const bar = document.getElementById('mobile-topbar');
   if (bar && window.scrollY > 4) bar.classList.add('is-scrolled');
@@ -3540,7 +3541,8 @@ let smartPlaceholderIndex = 0;
 let smartPlaceholderTimer = 0;
 let smartLiveTimer = 0;
 
-function smartPlaceholderText() {
+function smartPlaceholderText(home = false) {
+  if (home) return 'Contoh: beli nasi goreng 15rb pake cash';
   const list = window.innerWidth >= 480 ? SMART_PLACEHOLDERS
     : window.innerWidth >= 340 ? SMART_PLACEHOLDERS_COMPACT : SMART_PLACEHOLDERS_TINY;
   return list[smartPlaceholderIndex % list.length];
@@ -3595,29 +3597,63 @@ function smartFeedbackHTML() {
   return html;
 }
 
-function smartCardHTML() {
+function smartCardHTML(options = {}) {
   const s = state.smart;
+  const home = options.home === true;
   const mode = smartMode(s.preview || s.livePreview);
   const hasText = !!s.text.trim();
   const expanded = hasText && s.text.includes('\n');
   const loading = s.loading;
   const listening = s.listening;
-  const placeholder = smartPlaceholderText();
+  const placeholder = smartPlaceholderText(home);
   const live = !s.preview ? smartLivePreviewHTML(s.livePreview) : '';
   const voice = listening ? `<div class="smart-voice-status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan transaksi, lalu tekan tombol berhenti.</span></div>` : '';
-  return `<section class="smart-dock ${listening ? 'is-listening' : ''}" id="smart-card" data-mode="${mode.type}" aria-label="Smart Input" aria-busy="${loading ? 'true' : 'false'}">
-    ${smartQuickChipsHTML()}
-    <div id="smart-live-preview-slot" class="smart-live-slot">${live}</div>
-    <div class="smart-feedback" id="smart-feedback">${smartFeedbackHTML()}</div>
-    <div id="smart-live-status" class="smart-live-status-slot">${voice}</div>
-    <div class="smart-input-shell ${hasText ? 'has-text' : ''} ${expanded ? 'is-expanded' : ''}">
-      <span class="smart-mode-icon mode-${mode.type}" aria-hidden="true">${icon(mode.icon)}</span>
-      <textarea id="smart-text" rows="1" maxlength="500" placeholder="${esc(placeholder)}" aria-label="Tulis transaksi dengan bahasa sehari-hari" aria-controls="smart-live-preview-slot" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
+  const engine = effectiveEngineBadge();
+  const isAI = engine.provider !== 'local';
+  const examples = ['Beli nasi goreng 15rb', 'Gaji masuk 5jt', 'Si Budi pinjam 50rb besok', 'Saya pinjam 100rb dari Andi', 'Bayar utang Andi 100rb'];
+  const editor = `<div class="smart-input-shell ${hasText ? 'has-text' : ''} ${expanded ? 'is-expanded' : ''}">
+      <span class="smart-mode-icon smart-input-leading mode-neutral" aria-hidden="true">${icon('pencil')}</span>
+      <textarea id="smart-text" rows="${home ? 2 : 1}" maxlength="500" placeholder="${esc(placeholder)}" aria-label="Tulis transaksi dengan bahasa sehari-hari" aria-controls="smart-live-preview-slot" ${loading ? 'readonly aria-busy="true"' : ''}>${esc(s.text)}</textarea>
       <div class="smart-input-actions">
         ${hasText ? `<button type="button" class="smart-clear-btn" data-action="smart-clear" aria-label="Hapus teks" title="Hapus teks">${icon('x')}</button>` : ''}
         <button type="button" class="mic-btn smart-mic-btn ${listening ? 'is-listening' : ''}" id="smart-mic" data-action="smart-mic" aria-label="${listening ? 'Hentikan input suara' : 'Input suara'}" title="${micSupported ? (listening ? 'Hentikan rekaman' : 'Bicara untuk mencatat') : 'Browser ini belum mendukung input suara'}" ${loading ? 'disabled' : ''}>${icon(listening ? 'square' : 'mic')}</button>
         <button type="button" class="send-btn ${hasText ? 'is-ready' : 'is-empty'}" data-action="smart-submit" aria-label="${hasText ? 'Proses transaksi' : 'Tulis transaksi dahulu'}" title="${hasText ? 'Proses transaksi' : 'Tulis transaksi dahulu'}" ${loading ? 'disabled' : ''}>${loading ? '<span class="spinner"></span>' : icon('arrow-up')}</button>
       </div>
+    </div>`;
+  const liveSlot = `<div id="smart-live-preview-slot" class="smart-live-slot">${live}</div>`;
+  const feedback = `<div class="smart-feedback" id="smart-feedback">${smartFeedbackHTML()}</div>`;
+  const status = `<div id="smart-live-status" class="smart-live-status-slot">${voice}</div>`;
+
+  if (!home) {
+    return `<section class="smart-dock ${listening ? 'is-listening' : ''}" id="smart-card" data-mode="${mode.type}" aria-label="Smart Input" aria-busy="${loading ? 'true' : 'false'}">
+    ${smartQuickChipsHTML()}
+    ${liveSlot}
+    ${feedback}
+    ${status}
+    ${editor}
+  </section>`;
+  }
+
+  return `<section class="card smart-card smart-dock home-smart-card ${listening ? 'is-listening' : ''}" id="smart-card" data-mode="${mode.type}" aria-label="Smart Input" aria-busy="${loading ? 'true' : 'false'}">
+    <div class="card-head smart-head">
+      <div class="smart-title">
+        <span class="sparkle-badge" aria-hidden="true">${icon('sparkles')}</span>
+        <div class="smart-title-text"><h2>Smart Input</h2><p>Ketik atau ucapkan, kami yang catat.</p></div>
+      </div>
+      <button class="pill-engine ${isAI ? 'is-ai' : ''}" data-action="nav" data-page="settings" title="Atur mesin Smart Input di Pengaturan"><span class="dot"></span><span>${esc(engine.label)}</span>${icon('chevron-right')}</button>
+    </div>
+    ${smartQuickChipsHTML()}
+    ${editor}
+    ${liveSlot}
+    ${feedback}
+    ${status}
+    <div class="smart-examples" aria-label="Contoh kalimat">
+      ${examples.map((ex) => `<button type="button" class="example-chip" data-action="smart-example" data-text="${esc(ex)}">${esc(ex)}</button>`).join('')}
+    </div>
+    <div class="smart-foot">
+      <label class="switch-label" title="Kalau aktif, hasil Smart Input langsung disimpan tanpa kartu konfirmasi">
+        <input type="checkbox" data-change="smart-autosave" ${state.settings.smartAutoSave ? 'checked' : ''} aria-label="Langsung simpan tanpa konfirmasi"><span class="switch" aria-hidden="true"></span><span>Langsung simpan tanpa konfirmasi</span>
+      </label>
     </div>
   </section>`;
 }
@@ -3686,6 +3722,7 @@ function renderHomePage() {
     <div class="home-layout">
       <div class="area-hero">${balanceCardHTML(summary)}${accountCardsHTML()}</div>
       <div class="area-stats stats-grid">${statCardsHTML(summary)}</div>
+      <div class="area-smart">${smartCardHTML({ home: true })}</div>
       <div class="area-due">${dueCardHTML()}</div>
       <div class="area-recent">${recentCardHTML()}</div>
     </div>
@@ -4791,7 +4828,7 @@ let lastDeleted = null;
 function resizeSmartEditor() {
   const editor = document.getElementById('smart-text');
   if (!editor) return;
-  if (!editor.value) editor.placeholder = smartPlaceholderText();
+  if (!editor.value) editor.placeholder = smartPlaceholderText(!!editor.closest('.home-page'));
   const styles = getComputedStyle(editor);
   const minHeight = parseFloat(styles.minHeight) || 96;
   const maxHeight = parseFloat(styles.maxHeight) || 150;
@@ -4813,7 +4850,7 @@ function updateSmartUI() {
   const card = document.getElementById('smart-card');
   if (!card) return;
   const tmp = document.createElement('div');
-  tmp.innerHTML = smartCardHTML();
+  tmp.innerHTML = smartCardHTML({ home: !!card.closest('.home-page') });
   const next = tmp.firstElementChild;
   if (!next) return;
 
@@ -5927,7 +5964,7 @@ function bindEvents() {
       const editor = document.getElementById('smart-text');
       if (!editor || state.smart.text || document.activeElement === editor) return;
       smartPlaceholderIndex = (smartPlaceholderIndex + 1) % SMART_PLACEHOLDERS.length;
-      editor.placeholder = smartPlaceholderText();
+      editor.placeholder = smartPlaceholderText(!!editor.closest('.home-page'));
     }, 5200);
   }
 

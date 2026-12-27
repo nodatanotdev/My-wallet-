@@ -65,9 +65,13 @@
     const nav = document.querySelector('.bottom-nav');
     const navHeight = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 0;
     const dock = document.querySelector('#smart-card');
-    const dockHeight = dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().height : 176;
+    const dockStyle = dock ? getComputedStyle(dock) : null;
+    const floatingDock = !!(dock && dockStyle.display !== 'none' && dockStyle.position === 'fixed');
+    const dockHeight = floatingDock ? dock.getBoundingClientRect().height : 0;
     root.style.setProperty('--smart-dock-height', `${dockHeight}px`);
-    const reserve = state.bottomInset + (state.keyboard ? dockHeight + 24 : navHeight + dockHeight + 32);
+    const reserve = state.bottomInset + (state.keyboard
+      ? (floatingDock ? dockHeight + 24 : 24)
+      : navHeight + (floatingDock ? dockHeight + 32 : 32));
     root.style.setProperty('--focus-bottom-reserve', `${reserve}px`);
     const changed = keyboardOpen !== state.keyboard;
     keyboardOpen = state.keyboard;
