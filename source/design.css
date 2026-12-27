@@ -911,3 +911,43 @@ html[data-theme="dark"] .smart-input-shell:focus-within { outline-color: #74dfb9
 .smart-dock .smart-mic-btn .ic,
 .smart-dock .send-btn .ic { width: 20px; height: 20px; stroke-width: 2.2; }
 .smart-dock .send-btn.is-empty { opacity: .72; }
+
+/* Layout invariant: Smart Input is a viewport dock, never a grid column.
+   These rules also protect the home layout from stale cascade overrides. */
+html.home-route .home-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "hero" "stats" "due" "recent" !important;
+}
+html.home-route #smart-card.smart-dock {
+  position: fixed !important;
+  top: auto !important;
+  bottom: calc(var(--nav-height) + 32px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
+  left: 16px !important;
+  right: 16px !important;
+  width: auto !important;
+  max-width: none !important;
+  margin-inline: auto !important;
+  transform: none !important;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  html.home-route #smart-card.smart-dock { left: 24px !important; right: 24px !important; }
+}
+@media (min-width: 1024px) {
+  html.home-route #smart-card.smart-dock {
+    left: calc(var(--sidebar-w) + 24px) !important;
+    right: 24px !important;
+    bottom: 24px !important;
+    max-width: 640px !important;
+  }
+}
+@media (max-width: 380px) {
+  html.home-route #smart-card.smart-dock { left: 12px !important; right: 12px !important; }
+}
+html.home-route.keyboard-open #smart-card.smart-dock {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
+}
+@media (min-width: 1024px) {
+  html.home-route.keyboard-open #smart-card.smart-dock {
+    bottom: calc(24px + var(--vv-bottom-inset, 0px)) !important;
+  }
+}
