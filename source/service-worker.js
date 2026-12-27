@@ -1,5 +1,5 @@
 /* MyWallet Service Worker — offline-first app shell */
-const CACHE_VERSION = 'mywallet-v1.1.0';
+const CACHE_VERSION = 'mywallet-v1.1.1';
 const APP_SHELL = [
   './',
   './index.html',
