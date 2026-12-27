@@ -2002,16 +2002,21 @@ function cleanAccountName(value) {
 function readAccountFields(raw = {}) {
   const source = raw && typeof raw === 'object' ? raw : {};
   const nested = source.account && typeof source.account === 'object' ? source.account : {};
-  let type = source.accountType || source.account_type || source.paymentMethod || source.payment_method || nested.accountType || nested.type;
-  let name = source.accountName || source.bankName || source.account_name || source.bank_name || nested.accountName || nested.bankName || nested.name;
-  const accountValue = typeof source.account === 'string' ? source.account : (typeof nested.account === 'string' ? nested.account : '');
+  const present = (value) => {
+    if (value == null) return '';
+    const text = String(value).trim();
+    return /^(null|none|tidak ada|-)$/i.test(text) ? '' : text;
+  };
+  let type = present(source.accountType) || present(source.account_type) || present(source.paymentMethod) || present(source.payment_method) || present(nested.accountType) || present(nested.type);
+  let name = present(source.accountName) || present(source.bankName) || present(source.account_name) || present(source.bank_name) || present(nested.accountName) || present(nested.bankName) || present(nested.name);
+  const accountValue = present(typeof source.account === 'string' ? source.account : (typeof nested.account === 'string' ? nested.account : ''));
   if (!type && accountValue) {
     if (/^(cash|tunai|kas)$/i.test(accountValue)) type = 'cash';
     else if (/^bank$/i.test(accountValue)) type = 'bank';
     else { type = 'bank'; name = name || accountValue; }
   }
   // A bankName without an explicit type is still a bank, not an accidental Cash record.
-  if (!type && name && !/^(cash|tunai|kas|bank)$/i.test(String(name).trim())) type = 'bank';
+  if (!type && name && !/^(cash|tunai|kas)$/i.test(name)) type = 'bank';
   const normalizedType = String(type || '').toLowerCase();
   const accountType = normalizedType === 'bank' ? 'bank' : 'cash';
   if (!name && accountValue && accountType === 'bank' && !/^(bank|cash|tunai|kas)$/i.test(accountValue)) name = accountValue;
@@ -3030,7 +3035,7 @@ function normalizeParsed(raw, engine, now = new Date()) {
   const accountValues = [raw.accountType, raw.account_type, raw.accountName, raw.account_name, raw.bankName, raw.bank_name, raw.paymentMethod, raw.payment_method, typeof raw.account === 'string' ? raw.account : ''];
   const hasAccountFields = accountValues.some((value) => value != null && String(value).trim() && !/^(null|none|tidak ada|-)$/i.test(String(value).trim()));
   const account = readAccountFields(raw);
-  const accountSpecified = typeof raw.accountSpecified === 'boolean' ? raw.accountSpecified : hasAccountFields;
+  const accountSpecified = hasAccountFields && (typeof raw.accountSpecified === 'boolean' ? raw.accountSpecified : true);
   const todayKey = toDateKey(now);
   let dateKey = isValidDateKey(raw.date) ? raw.date : todayKey;
   let dueDate = null;
@@ -4771,7 +4776,7 @@ function txFromSmartPreview(p) {
   const isParty = p.type === 'debt' || p.type === 'receivable';
   return sanitizeTx({
     id: uid(), type: p.type, amount: p.amount, category: p.category,
-    accountType: p.accountType || 'cash', accountName: p.accountName || 'Cash',
+    accountType: p.accountType || 'cash', accountName: p.accountName || (p.accountType === 'bank' ? 'Bank' : 'Cash'),
     note: clampText(p.note, 240), party: isParty ? clampText(p.party, 60) : '',
     status: isParty ? 'unpaid' : null, dueDate: isParty ? (p.dueDate || null) : null,
     createdAt: p.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
