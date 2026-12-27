@@ -1,0 +1,960 @@
+/* MyWallet — Celestial Glass redesign.
+   Loaded after the legacy theme so existing behavior remains the fallback. */
+/* Obsidian Gold tokens stay in index.html; only splash visibility is overridden here. */
+:root { --splash-bg: rgba(243, 244, 246, .58); }
+html[data-theme="dark"] { --splash-bg: rgba(9, 10, 12, .64); }
+html.booting .starfield { opacity: 1; }
+
+/* Translucent surfaces let the canvas remain visible without sacrificing text. */
+:is(.sidebar, .mobile-topbar, .bottom-nav, .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .empty-state, .preview-card, .sheet, .onboarding-card, .account-card) {
+  background-color: var(--glass-card);
+  background-image:
+    radial-gradient(circle at 100% 0%, var(--orb-color), transparent 44%),
+    radial-gradient(circle at 0% 100%, var(--orb-color-2), transparent 40%),
+    linear-gradient(135deg, var(--glass-sheen), transparent 52%);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-rim);
+}
+.card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .account-card { border-radius: 22px; }
+.mobile-topbar, .sidebar, .bottom-nav {
+  background-color: var(--surface-glass);
+  background-image: linear-gradient(135deg, var(--glass-sheen), transparent 58%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  backdrop-filter: blur(20px) saturate(155%);
+  border-color: var(--glass-border);
+}
+.mobile-topbar { border-bottom: 1px solid var(--glass-border); }
+/* Enlarge only the mobile header logo; the splash uses its own transparent asset. */
+.mobile-topbar .brand-mark { width: 44px; height: 44px; border-radius: 14px; }
+@media (max-width: 380px) {
+  .mobile-topbar .brand-mark { width: 40px; height: 40px; border-radius: 13px; }
+}
+.sheet { background-color: var(--glass-card-strong); }
+.sheet-foot { background: var(--glass-card-strong); }
+
+.btn-ghost { border-color: var(--border-strong); }
+.btn-ghost:hover { background: var(--surface-2); border-color: var(--primary); }
+.icon-btn:hover, .side-link:hover, .nav-item:hover { background: var(--surface-2); }
+
+/* Smart Input — GlassInput column pattern adapted for a multiline editor.
+   The field and its actions share a container; the actions move below the
+   field when the container is narrow, just like the reference component. */
+.smart-card { overflow: visible; }
+.smart-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 14px;
+}
+.smart-title { align-items: center; gap: 11px; }
+.sparkle-badge { width: 42px; height: 42px; border-radius: 14px; }
+.sparkle-badge .ic { width: 22px; height: 22px; }
+.smart-title h2 { font-size: 17px; }
+.smart-title p { font-size: 12px; line-height: 1.45; }
+.pill-engine {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-soft);
+}
+.pill-engine > span:nth-child(2) { min-width: 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.pill-engine.is-ai { color: var(--violet); background: var(--violet-soft); border-color: var(--violet); }
+
+.smart-input-column { container-type: inline-size; width: 100%; min-width: 0; }
+/* GlassTextarea pattern: the glass belongs to the wrapper, while the native
+   textarea and its trailing controls stay transparent inside one body. */
+.smart-input-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 68%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: 0 10px 28px rgba(17, 24, 39, .09), inset 0 1px 0 var(--glass-rim);
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.smart-input-wrap:focus-within {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  box-shadow: 0 0 0 3px var(--primary-soft), 0 10px 28px rgba(17, 24, 39, .09);
+}
+.smart-input-wrap.is-listening {
+  border-color: var(--coral);
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  box-shadow: 0 0 0 3px var(--coral-soft), 0 10px 28px rgba(17, 24, 39, .09);
+}
+.smart-input-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.smart-input-field { display: flex; align-items: flex-start; width: 100%; min-width: 0; padding: 8px 8px 0; }
+.smart-input-leading {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 12px 10px 0 2px;
+  color: var(--faint);
+  pointer-events: none;
+}
+.smart-input-leading .ic { width: 18px; height: 18px; }
+.smart-input-wrap textarea {
+  flex: 1 1 auto;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 96px;
+  max-height: 150px;
+  padding: 12px 4px 10px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.smart-input-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 0 8px 8px;
+  border: 0;
+  background: transparent;
+}
+.mic-btn { width: 40px; height: 40px; border-radius: 13px; background: var(--surface); border-color: var(--border-strong); }
+.send-btn { width: 42px; height: 40px; border-radius: 13px; }
+.smart-examples {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  margin: 12px 0 0;
+  padding: 1px 0 4px;
+}
+.example-chip { white-space: normal; text-align: left; line-height: 1.35; }
+.smart-foot { margin-top: 12px; }
+.smart-foot .switch-label { font-size: 12px; line-height: 1.45; }
+
+@media (min-width: 520px) {
+  .smart-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .pill-engine { justify-self: end; }
+}
+
+/* Keep every Smart Input action reachable with a fingertip. */
+.send-btn.is-empty { opacity: .55; }
+@media (max-width: 519px), (pointer: coarse) {
+  .smart-input-wrap { touch-action: manipulation; }
+  .smart-input-wrap textarea { min-height: 96px; font-size: 16px; resize: none; }
+  .smart-input-actions { min-height: 0; padding: 0 8px 8px; }
+  .mic-btn, .send-btn { width: 48px; height: 48px; min-width: 48px; touch-action: manipulation; }
+  .smart-examples { gap: 10px; }
+  .example-chip { display: inline-flex; align-items: center; min-height: 48px; touch-action: manipulation; }
+  .pill-engine { min-height: 44px; touch-action: manipulation; }
+  .smart-foot .switch-label { min-height: 44px; touch-action: manipulation; }
+  .preview-actions { flex-wrap: wrap; }
+  .preview-actions .btn { min-width: 0; min-height: 48px; white-space: normal; }
+}
+
+/* The container, not the screen, decides whether field and actions share a row. */
+@container (min-width: 360px) {
+  .smart-input-body { flex-direction: row; align-items: stretch; gap: 6px; }
+  .smart-input-field { flex: 1 1 auto; padding: 8px; }
+  .smart-input-actions {
+    width: auto;
+    min-height: 96px;
+    padding: 8px;
+    align-self: center;
+  }
+}
+@media (max-width: 359px) {
+  .preview-actions { flex-direction: column; }
+  .preview-actions .btn { width: 100%; }
+}
+
+/* Report toolbar and summary remain readable at phone widths. */
+.report-toolbar { flex-wrap: wrap; gap: 9px; }
+.month-switcher { background: var(--surface-2); border-color: var(--border-strong); }
+.report-account-select { max-width: 260px; }
+.report-summary { gap: 10px; }
+.summary-tile { min-height: 104px; padding: 14px; }
+.summary-tile-head { font-size: 11px; line-height: 1.4; }
+.summary-tile-value { font-size: clamp(13px, 3.4vw, 23px); }
+.report-grid { gap: 16px; }
+.chart-card { padding: 18px; }
+.chart-head { align-items: flex-start; }
+.segment-control { background: var(--surface-2); border-color: var(--border-strong); }
+.seg-btn.is-active { background: var(--primary-soft); color: var(--primary-ink); box-shadow: none; }
+
+@media (max-width: 639px) {
+  .report-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .month-switcher { grid-column: 1 / -1; justify-content: space-between; }
+  .report-account-select { grid-column: 1; min-width: 0; max-width: none; }
+  .report-toolbar > .btn { grid-column: 2; }
+}
+@media (max-width: 519px) {
+  .report-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-tile:last-child { grid-column: 1 / -1; min-height: 88px; }
+}
+
+/* Chart surfaces: a quiet grid, luminous bars, and card-like legends. */
+.donut-wrap { width: 190px; height: 190px; }
+.donut-svg { filter: drop-shadow(0 8px 14px rgba(32, 36, 43, .16)); }
+.donut-segment { stroke-linecap: round; }
+.donut::after {
+  inset: 27px;
+  background: var(--surface-glass);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.donut-hole { z-index: 2; padding: 38px; }
+.donut-hole span { font-size: 11px; }
+.donut-hole strong { font-size: 15px; }
+.donut-legend { gap: 7px; }
+.legend-row {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.legend-dot { width: 10px; height: 10px; border-radius: 4px; box-shadow: 0 0 10px color-mix(in srgb, currentColor 25%, transparent); }
+.legend-name { font-size: 12px; }
+.legend-val { font-size: 12px; }
+.legend-pct { width: 42px; }
+.breakdown-list { gap: 10px; }
+.breakdown-row {
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.breakdown-top { margin-bottom: 9px; }
+.breakdown-bar { height: 8px; background: var(--surface-3); }
+.breakdown-fill { box-shadow: 0 0 12px color-mix(in srgb, var(--cat-color, var(--primary)) 28%, transparent); }
+.report-note { background: var(--surface-2); border: 1px solid var(--border); }
+.daily-chart-card { margin-top: 16px; }
+.bar-chart {
+  margin: 4px 0 14px;
+  padding: 16px 12px 10px;
+  border-color: var(--border-strong);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.bar-chart-columns {
+  height: 220px;
+  gap: 10px;
+  padding: 10px 4px 0;
+  background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 100% 25%;
+}
+.bar-column-value { min-height: 30px; font-size: 10px; color: var(--text-soft); }
+.bar-column-track { height: 150px; background: rgba(127, 140, 170, .07); }
+.bar-column-fill {
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, var(--bar-color), color-mix(in srgb, var(--bar-color) 58%, transparent));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--bar-color) 24%, transparent);
+}
+.bar-column:hover .bar-column-fill { filter: brightness(1.15); }
+.bar-column-label { font-size: 10px; color: var(--muted); }
+.chart-data summary { color: var(--primary-ink); }
+.chart-data th, .chart-data td { border-bottom-color: var(--border); }
+.daily-chart-card .empty-mini {
+  min-height: 220px;
+  justify-content: center;
+  padding: 28px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 20%, var(--orb-color), transparent 58%);
+}
+.empty-mini-ic { background: var(--primary-soft); color: var(--primary-ink); }
+
+/* Snapshot cards use full-width rows on phones instead of cramped columns. */
+.debt-snapshot { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.snapshot-tile { min-height: 84px; padding: 14px; gap: 12px; border-radius: 18px; }
+.snapshot-tile .snapshot-ic { display: grid; width: 40px; height: 40px; border-radius: 13px; }
+.snapshot-copy { min-width: 0; flex: 1; }
+.snapshot-copy > span { font-size: 11px; line-height: 1.4; }
+.snapshot-copy > strong { display: block; margin-top: 4px; font-size: 16px; line-height: 1.25; }
+@media (min-width: 560px) {
+  .debt-snapshot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Settings about block: version first, portfolio link directly below it. */
+.about-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.about-card > .brand-mark { grid-row: 1 / span 2; width: 48px; height: 48px; }
+.about-text { grid-column: 2; grid-row: 1; }
+.about-meta { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.about-version { align-self: flex-start; }
+.about-portfolio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--primary-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.about-portfolio:hover { color: var(--primary); text-decoration: underline; }
+.about-portfolio .ic { width: 14px; height: 14px; flex: none; }
+.foot-note { color: var(--muted); }
+
+/* Selects: native fallback and the enhanced face share one cascade.
+   The native select remains the value owner and keyboard fallback. */
+:root { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+html[data-theme="dark"] { --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d2d0c9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.select-wrap {
+  position: relative; display: flex; align-items: center; min-width: 0;
+}
+.select-wrap > .ic {
+  position: static; left: auto; top: auto; z-index: auto;
+  flex: 0 0 16px; width: 16px; height: 16px; margin-left: 12px;
+  color: var(--faint); transform: none; pointer-events: none;
+}
+.select-wrap > .select-control { flex: 1 1 auto; min-width: 0; }
+.select-wrap > select:not(.select-enhanced),
+.select:not(.select-enhanced) {
+  width: 100%; min-height: 48px; margin: 0; padding: 12px 40px 12px 14px;
+  appearance: none; -webkit-appearance: none;
+  border: 1px solid var(--border-strong); border-radius: 14px;
+  background-color: var(--surface-2);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
+  color: var(--text); box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-rim);
+  font-size: 13px; font-weight: 600; line-height: 1.4; text-overflow: ellipsis;
+  cursor: pointer; touch-action: manipulation;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.select-wrap > .ic + select:not(.select-enhanced) { padding-left: 14px; }
+.select-wrap > select:not(.select-enhanced):focus,
+.select:not(.select-enhanced):focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.select-wrap > select:not(.select-enhanced):disabled,
+.select:not(.select-enhanced):disabled { opacity: .5; cursor: not-allowed; }
+select option, select optgroup { color: var(--text); background: var(--glass-fallback); }
+
+.select-control {
+  position: relative; display: block; width: 100%; min-width: 0; min-height: 48px;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+}
+.select-control-face {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px;
+  padding: 10px 38px 10px 14px; touch-action: manipulation;
+  border: 1px solid var(--border-strong); border-radius: 14px;
+  background: var(--surface-2); color: var(--text);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-rim);
+  pointer-events: auto; cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.select-control-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.select-control-chevron { width: 7px; height: 7px; flex: none; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); }
+.select-control > select.select-enhanced {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; min-height: 48px;
+  margin: 0; padding: 0; border: 0; opacity: 0; background: transparent; box-shadow: none;
+  cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.select-control > select.select-enhanced:focus-visible { outline: none !important; }
+.select-control:focus-within .select-control-face { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.select-control.is-disabled .select-control-face { opacity: .5; cursor: not-allowed; }
+.select-control.is-open .select-control-face { border-color: var(--primary); background: var(--primary-soft); }
+.select-control-face > .ic {
+  position: static; flex: 0 0 18px; width: 18px; height: 18px;
+  color: var(--faint); transform: none;
+}
+
+/* A touch device uses the visible face for the custom popup. The native select
+   is still focusable by keyboard and remains available without JavaScript. */
+html.touch-input .select-control > select.select-enhanced { pointer-events: none; }
+@media (pointer: coarse), (hover: none) {
+  .select-control > select.select-enhanced { pointer-events: none; }
+}
+.select-popup {
+  position: fixed; z-index: 300; box-sizing: border-box; overflow-y: auto;
+  overscroll-behavior: contain; padding: 6px;
+  border: 1px solid var(--glass-border); border-radius: 18px;
+  background: var(--glass-card-strong); color: var(--text);
+  -webkit-backdrop-filter: blur(24px) saturate(155%); backdrop-filter: blur(24px) saturate(155%);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-rim);
+  animation: select-popup-in .16s var(--motion-ease) both;
+}
+@keyframes select-popup-in { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: none; } }
+.select-option {
+  display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 9px 10px;
+  border-radius: 11px; color: var(--text-soft); font-size: 13px; font-weight: 600;
+  cursor: pointer; touch-action: manipulation;
+}
+.select-option:hover, .select-option.is-active, .select-option[aria-selected="true"] { background: var(--primary-soft); color: var(--primary-ink); }
+.select-option-check { width: 18px; flex: none; text-align: center; color: var(--primary); opacity: 0; font-size: 15px; }
+.select-option[aria-selected="true"] .select-option-check { opacity: 1; }
+.select-option-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-option.is-disabled { opacity: .45; cursor: not-allowed; }
+.select-option-group-label { padding: 8px 10px 4px; color: var(--faint); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+@media (pointer: coarse), (hover: none) { .select-option { min-height: 48px; } }
+
+/* One cascade for filter layout: compact phones, small tablets, and desktop. */
+.filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.filter-selects .select-wrap:last-child { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  .filter-selects { grid-template-columns: minmax(0, 1fr); }
+  .filter-selects .select-wrap:last-child { grid-column: auto; }
+}
+@media (min-width: 640px) {
+  .filter-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter-selects .select-wrap:last-child { grid-column: auto; }
+}
+
+/* Keep opaque fallbacks for browsers without glass support and reduced transparency. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.sidebar, .mobile-topbar, .bottom-nav, .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .empty-state, .preview-card, .sheet, .onboarding-card, .account-card, .select-popup, .select-control-face) {
+    background: var(--glass-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .select-popup, .select-control-face { background: var(--glass-fallback) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-popup, .mic-btn.is-listening, .voice-bars i, .spinner { animation: none !important; }
+  .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .account-card { transform: none !important; }
+}
+
+/* Horizontal page swipes coexist with native vertical scrolling. Clip at the
+   full app-main viewport instead of the padded page container so the 32px
+   directional entrance is not cut off at the content edge. */
+.app-main { overflow-x: clip; }
+#main-content { touch-action: pan-y; }
+.page { animation: none; transform-origin: center; }
+.page.is-swiping { transform: translateX(var(--swipe-offset, 0)); transition: none; will-change: transform; }
+.page[data-page-motion="running"] { animation: none; }
+.smart-examples, .filter-chips { touch-action: pan-x pan-y; }
+
+/* Liquid Glass is reserved for the floating navigation layer. This is the
+   final cascade so older theme rules cannot accidentally make it opaque. */
+.bottom-nav {
+  isolation: isolate;
+  bottom: calc(12px + var(--vv-bottom-inset, 0px));
+  border: 1px solid color-mix(in srgb, var(--border-strong) 82%, transparent);
+  background-color: color-mix(in srgb, var(--surface-glass) 76%, transparent);
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%),
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--surface) 18%, transparent));
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    0 14px 34px rgba(0,0,0,.16),
+    0 1px 0 rgba(255,255,255,.28) inset,
+    0 0 0 1px rgba(0,0,0,.06);
+  transition: transform .2s var(--motion-ease), opacity .2s ease, bottom .2s ease;
+}
+html[data-theme="dark"] .bottom-nav {
+  background-color: color-mix(in srgb, var(--surface-glass) 82%, transparent);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.06), transparent 58%);
+  box-shadow: 0 14px 34px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.nav-item { border-radius: 16px; }
+.nav-item.is-active { box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 2px 8px rgba(0,0,0,.06); }
+.nav-item { min-width: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* Keep horizontal pointer events for the custom tab swipe while preserving
+   native vertical scrolling. manipulation would cancel the pointer stream. */
+.bottom-nav, .bottom-nav .nav-item, .bottom-nav .nav-fab, .bottom-nav .nav-fab-btn { touch-action: pan-y; }
+.nav-ic-wrap { transition: background .18s ease, box-shadow .18s ease, transform .2s var(--motion-ease); }
+.nav-item.is-active .nav-ic-wrap { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--glass-rim); transform: scale(1); }
+.nav-item:active .nav-ic-wrap, .bottom-nav.is-swiping .nav-item.is-active .nav-ic-wrap { transform: scale(.92); }
+.nav-item.is-active .ic { color: var(--primary-ink); }
+#toast-root { transition: opacity .18s ease, visibility .18s ease; }
+@media (max-width: 1023px) {
+  #toast-root {
+    bottom: calc(var(--nav-height) + 28px + var(--vv-bottom-inset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+html { scroll-padding-bottom: var(--focus-bottom-reserve, 120px); }
+@media (max-width: 1023px), (pointer: coarse) {
+  html.keyboard-open .bottom-nav {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(120%);
+  }
+  html.keyboard-open .bottom-nav *,
+  html.keyboard-open #toast-root * { pointer-events: none !important; }
+  html.keyboard-open #toast-root { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (max-width: 380px) { .bottom-nav { bottom: calc(8px + var(--vv-bottom-inset, 0px)); } }
+@media (pointer: coarse) { .nav-item { min-height: 56px; } }
+@media (prefers-reduced-transparency: reduce) {
+  .bottom-nav { background: var(--glass-fallback) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav, #toast-root, .nav-ic-wrap { transition: none !important; }
+  .nav-item:active .nav-ic-wrap,
+  .bottom-nav.is-swiping .nav-item.is-active .nav-ic-wrap { transform: none !important; }
+}
+
+/* Keep debt/receivable rows readable when account and status text is long. */
+@media (max-width: 520px) {
+  .tx-item.is-party {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 11px;
+    row-gap: 6px;
+    align-items: start;
+  }
+  .tx-item.is-party .tx-avatar { grid-column: 1; grid-row: 1 / span 2; }
+  .tx-item.is-party .tx-main { grid-column: 2; grid-row: 1; }
+  .tx-item.is-party .tx-title-row { flex-wrap: wrap; }
+  .tx-item.is-party .tx-title { flex: 1 1 80px; min-width: 48px; }
+  .tx-item.is-party .tx-title-row .badge { flex: 0 0 auto; }
+  .tx-item.is-party .tx-side {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: none;
+    gap: 8px;
+    text-align: left;
+  }
+  .tx-item.is-party .tx-amount { flex: none; }
+  .tx-item.is-party .tx-effect {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: visible;
+    text-align: right;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
+/* ============================================================
+   Floating Liquid Glass Smart Input
+   The shell is the only input surface with a backdrop filter. Its radius and
+   shadow may transition; backdrop-filter stays constant for Android WebView
+   and APK performance. The native textarea remains the editing surface.
+   ============================================================ */
+.smart-dock {
+  --smart-glass: rgba(255, 255, 255, .65);
+  --smart-border: rgba(255, 255, 255, .40);
+  --smart-highlight: rgba(255, 255, 255, .72);
+  --smart-chip: rgba(255, 255, 255, .56);
+  position: fixed;
+  z-index: 60;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--nav-height) + 32px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px));
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  color: var(--text);
+  pointer-events: none;
+  transition: bottom 200ms cubic-bezier(.22, 1, .36, 1), transform 180ms cubic-bezier(.22, 1, .36, 1);
+}
+html[data-theme="dark"] .smart-dock {
+  --smart-glass: rgba(24, 24, 27, .65);
+  --smart-border: rgba(255, 255, 255, .15);
+  --smart-highlight: rgba(255, 255, 255, .16);
+  --smart-chip: rgba(39, 39, 42, .72);
+}
+.smart-dock > * { min-width: 0; pointer-events: auto; }
+.smart-input-shell {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px;
+  border: 1px solid var(--smart-border);
+  border-radius: 22px;
+  background: var(--smart-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 10px 28px rgba(8, 36, 26, .14),
+    0 2px 8px rgba(8, 36, 26, .06);
+  transition:
+    border-radius 200ms cubic-bezier(.22, 1, .36, 1),
+    background-color 200ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 180ms cubic-bezier(.22, 1, .36, 1),
+    transform 180ms cubic-bezier(.22, 1, .36, 1);
+  touch-action: manipulation;
+}
+.smart-input-shell.is-expanded { border-radius: 24px; }
+.smart-input-shell:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 0 0 3px rgba(12, 122, 95, .13),
+    0 12px 30px rgba(8, 36, 26, .16);
+}
+html[data-theme="dark"] .smart-input-shell {
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 12px 32px rgba(0, 0, 0, .34),
+    0 0 0 1px rgba(0, 0, 0, .12);
+}
+html[data-theme="dark"] .smart-input-shell:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--smart-highlight),
+    0 0 0 3px rgba(70, 201, 156, .18),
+    0 12px 32px rgba(0, 0, 0, .36);
+}
+.smart-mode-icon {
+  flex: 0 0 20px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 12px 8px 0 2px;
+  border-radius: 6px;
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  pointer-events: none;
+}
+.smart-mode-icon .ic { width: 18px; height: 18px; }
+.smart-dock .mode-income { color: #08745a; background: #e2f5ee; }
+.smart-dock .mode-expense { color: #b53f37; background: #fdebe9; }
+.smart-dock .mode-debt,
+.smart-dock .mode-receivable { color: #8f5c07; background: #fcf1dd; }
+html[data-theme="dark"] .smart-dock .mode-income { color: #4ed0a4; background: rgba(78, 208, 164, .15); }
+html[data-theme="dark"] .smart-dock .mode-expense { color: #ff8178; background: rgba(255, 129, 120, .15); }
+html[data-theme="dark"] .smart-dock .mode-debt,
+html[data-theme="dark"] .smart-dock .mode-receivable { color: #f0b354; background: rgba(240, 179, 84, .15); }
+.smart-dock #smart-text {
+  flex: 1 1 auto;
+  display: block;
+  width: auto;
+  min-width: 0;
+  height: 96px;
+  min-height: 96px;
+  max-height: 150px;
+  margin: 0;
+  padding: 12px 0 10px;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.smart-dock #smart-text:focus-visible { outline: none !important; }
+.smart-dock #smart-text::placeholder { color: var(--faint); opacity: 1; }
+.smart-dock #smart-text:disabled,
+.smart-dock #smart-text[readonly] { opacity: .72; }
+.smart-dock .smart-input-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  min-height: 96px;
+  height: 96px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.smart-dock .smart-input-actions button { flex: none; }
+.smart-dock .smart-clear-btn,
+.smart-dock .smart-mic-btn,
+.smart-dock .send-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  color: var(--text-soft);
+  background: var(--smart-chip);
+  box-shadow: inset 0 1px 0 var(--smart-highlight);
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+.smart-dock .smart-clear-btn .ic,
+.smart-dock .smart-mic-btn .ic,
+.smart-dock .send-btn .ic { width: 18px; height: 18px; }
+.smart-dock .smart-clear-btn:hover,
+.smart-dock .smart-mic-btn:hover { color: var(--text); background: var(--surface-2); }
+.smart-dock .smart-mic-btn.is-listening { color: #fff; background: var(--coral); }
+.smart-dock .send-btn.is-empty { opacity: .48; color: var(--muted); }
+.smart-dock .send-btn.is-ready {
+  color: #fff;
+  background: #075743;
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow: 0 5px 14px rgba(7, 87, 67, .28), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+html[data-theme="dark"] .smart-dock .send-btn.is-ready {
+  color: #06251c;
+  background: #74dfb9;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.smart-input-shell:focus-within { outline: 2px solid var(--primary); outline-offset: 3px; }
+html[data-theme="dark"] .smart-input-shell:focus-within { outline-color: #74dfb9; }
+.smart-dock .send-btn:active,
+.smart-dock .smart-clear-btn:active,
+.smart-dock .smart-mic-btn:active { transform: scale(.95); }
+.smart-dock .send-btn:disabled { opacity: .45; }
+
+.smart-quick-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.smart-quick-chips::-webkit-scrollbar { display: none; }
+.smart-quick-chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--smart-border);
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: var(--smart-chip);
+  box-shadow: inset 0 1px 0 var(--smart-highlight), 0 3px 10px rgba(8, 36, 26, .06);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), background-color 180ms ease;
+}
+.smart-quick-chip:active { transform: scale(.95); }
+.smart-live-slot:empty,
+.smart-live-status-slot:empty,
+.smart-feedback:empty { display: none; }
+.smart-live-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--smart-border);
+  border-radius: 999px;
+  background: var(--smart-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--smart-highlight), 0 5px 16px rgba(8, 36, 26, .10);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.smart-live-preview.is-error {
+  display: flex;
+  flex-wrap: nowrap;
+  border-radius: 16px;
+  color: var(--coral);
+  background: var(--coral-soft);
+}
+.smart-preview-chip,
+.smart-preview-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: var(--smart-chip);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.smart-preview-chip { cursor: pointer; }
+.smart-preview-chip:disabled { cursor: default; opacity: .75; }
+.smart-preview-chip .ic,
+.smart-preview-wallet .ic { width: 13px; height: 13px; flex: none; }
+.smart-preview-chip span,
+.smart-preview-wallet span { min-width: 0; overflow-wrap: anywhere; }
+.smart-preview-amount { flex: none; padding: 4px 2px; color: var(--text); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.smart-preview-wallet { color: var(--muted); background: transparent; }
+.smart-feedback { margin: 0; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
+.smart-dock .preview-card { margin: 0; border-radius: 18px; background: var(--glass-card-strong); }
+.smart-dock-message,
+.smart-voice-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--smart-border);
+  border-radius: 16px;
+  background: var(--smart-glass);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.smart-dock-message .ic,
+.smart-voice-status .ic { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.smart-dock-message.is-error { color: var(--coral); background: var(--coral-soft); }
+.smart-dock-message.is-info { color: var(--blue); background: var(--blue-soft); }
+.smart-voice-status { margin: 0; color: var(--coral); background: var(--coral-soft); }
+
+/* Reserve room for the floating shell instead of letting the last card sit
+   underneath it. The dock itself does not participate in page layout. */
+.page-container { padding-bottom: calc(var(--nav-height) + var(--smart-dock-height, 176px) + 48px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)); }
+#toast-root { bottom: calc(var(--nav-height) + var(--smart-dock-height, 176px) + 40px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)); }
+
+@media (max-width: 1023px) {
+  .smart-dock { left: 16px; right: 16px; max-width: none; }
+  .smart-input-shell { flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+  .smart-mode-icon {
+    flex: 0 0 20px; width: 20px; height: 20px; margin: 12px 8px 0 2px; border-radius: 6px;
+  }
+  .smart-dock .smart-input-actions {
+    flex: 0 0 100%; width: 100%; height: 60px; min-height: 60px;
+    padding: 0 8px 8px; gap: 8px;
+  }
+  .smart-quick-chip { min-height: 48px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .smart-dock { left: 24px; right: 24px; }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  html.keyboard-open .smart-dock {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px));
+  }
+  html.keyboard-open .smart-dock .smart-feedback { max-height: 28vh; }
+}
+@media (min-width: 1024px) {
+  .smart-dock {
+    left: calc(var(--sidebar-w) + 24px);
+    right: 24px;
+    bottom: 24px;
+    max-width: 640px;
+  }
+  .page-container { padding-bottom: calc(var(--smart-dock-height, 110px) + 48px); }
+  #toast-root { bottom: calc(var(--smart-dock-height, 110px) + 32px); padding-left: calc(var(--sidebar-w) + 20px); }
+  html.keyboard-open .smart-dock { bottom: calc(24px + var(--vv-bottom-inset, 0px)); }
+}
+@media (max-width: 380px) {
+  .smart-dock { left: 12px; right: 12px; }
+  .smart-input-shell { gap: 6px; }
+  .smart-dock .smart-input-actions { gap: 8px; }
+  .smart-preview-chip,
+  .smart-preview-wallet { padding-left: 5px; padding-right: 5px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .smart-input-shell,
+  .smart-live-preview,
+  .smart-dock-message,
+  .smart-voice-status {
+    background: var(--glass-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smart-dock,
+  .smart-input-shell,
+  .smart-dock .smart-clear-btn,
+  .smart-dock .smart-mic-btn,
+  .smart-dock .send-btn,
+  .smart-quick-chip { transition: none !important; }
+  .smart-dock .send-btn:active,
+  .smart-dock .smart-clear-btn:active,
+  .smart-dock .smart-mic-btn:active,
+  .smart-quick-chip:active { transform: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .smart-input-shell,
+  .smart-live-preview { background: var(--glass-fallback) !important; }
+}
+
+/* Keep the editor cue legible without changing the fixed dock geometry. */
+.smart-dock .smart-mode-icon { background: transparent; box-shadow: none; }
+.smart-dock .smart-mode-icon .ic,
+.smart-dock .smart-clear-btn .ic,
+.smart-dock .smart-mic-btn .ic,
+.smart-dock .send-btn .ic { width: 20px; height: 20px; stroke-width: 2.2; }
+.smart-dock .send-btn.is-empty { opacity: .72; }
+
+/* Smart Input belongs to the home document flow, not a viewport overlay.
+   Keep one column at every breakpoint so the reference layout cannot split. */
+html .home-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "hero" "stats" "smart" "due" "recent" !important;
+}
+html .area-smart { grid-area: smart; min-width: 0; }
+html .home-page #smart-card,
+html .home-route #smart-card {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
+  z-index: auto !important;
+  pointer-events: auto !important;
+}
+html .home-page #smart-card > *,
+html .home-route #smart-card > * { pointer-events: auto !important; }
+html .home-page #smart-card .smart-input-shell,
+html .home-route #smart-card .smart-input-shell { position: relative; }
+
+/* A static card needs normal page/nav spacing, not dock reservation. */
+html .home-route .page-container {
+  padding-bottom: calc(var(--nav-height) + 42px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
+}
+html .home-route #toast-root {
+  bottom: calc(var(--nav-height) + 28px + env(safe-area-inset-bottom, 0px) + var(--vv-bottom-inset, 0px)) !important;
+}
+@media (min-width: 1024px) {
+  html .home-route .page-container { padding-bottom: 44px !important; }
+  html .home-route #toast-root { bottom: 28px !important; }
+}
+@media (min-width: 1200px) {
+  html .home-route .page-container { padding-bottom: 52px !important; }
+}
