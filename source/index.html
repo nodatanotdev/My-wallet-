@@ -512,8 +512,8 @@ html[data-theme="dark"] .toast-action { color: var(--primary-strong); }
 .smart-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sparkle-badge {
   width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; flex: none;
-  color: #0b4e3d; background: linear-gradient(140deg, #ddff92, #b9ec58);
-  box-shadow: 0 7px 16px rgba(150, 202, 55, .28);
+  color: #17130b; background: linear-gradient(140deg, #f1d27f, #b58b3d);
+  box-shadow: 0 7px 16px rgba(166, 124, 45, .22);
 }
 .sparkle-badge .ic { width: 20px; height: 20px; }
 .smart-title-text { min-width: 0; }
@@ -526,7 +526,7 @@ html[data-theme="dark"] .toast-action { color: var(--primary-strong); }
 }
 .pill-engine:hover { background: var(--surface-3); border-color: var(--border-strong); }
 .pill-engine .ic { width: 13px; height: 13px; color: var(--faint); }
-.pill-engine .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+.pill-engine .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); flex: none; }
 .pill-engine.is-ai .dot { background: var(--violet); }
 .pill-engine.is-ai { color: var(--violet); background: var(--violet-soft); border-color: transparent; }
 .pill-engine.is-ai .ic { color: var(--violet); }
@@ -1385,13 +1385,13 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script>
 /* ============================================================
-   MyWallet v1.1.0 — Aplikasi keuangan pribadi offline-first
+   MyWallet v1.1.2 — Aplikasi keuangan pribadi offline-first
    Satu berkas: HTML + CSS + JavaScript. Tanpa dependensi eksternal.
    ============================================================ */
 (() => {
 'use strict';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 // Keep legacy data keys for a non-destructive MyWallet migration.
 const LS_KEY = 'rapiuang-data-v1';
 const THEME_KEY = 'mywallet-theme';
