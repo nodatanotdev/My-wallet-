@@ -1626,6 +1626,8 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
+<!-- Initialize before the splash markup so the first loading paint already has stars. -->
+<script src="./starfield.js"></script>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="brandGrad" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#109273"/><stop offset=".55" stop-color="#0b6c53"/><stop offset="1" stop-color="#074a39"/></linearGradient>
@@ -1706,7 +1708,6 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <noscript><div class="noscript-note">MyWallet membutuhkan JavaScript untuk menyimpan dan menampilkan data keuanganmu.</div></noscript>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
-<script src="./starfield.js"></script>
 <script src="./motion.js"></script>
 <script src="./selects.js"></script>
 <script>

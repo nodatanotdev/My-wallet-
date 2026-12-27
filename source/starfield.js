@@ -26,6 +26,7 @@
   let lastFrame = 0;
   let nextMeteorAt = 0;
   let meteor = null;
+  const FIRST_METEOR_DELAY = 180;
 
   const isReduced = () => !!(motionQuery && motionQuery.matches);
   const isTransparencyReduced = () => !!(transparencyQuery && transparencyQuery.matches);
@@ -160,7 +161,7 @@
     });
 
     if (animate) {
-      if (!nextMeteorAt) nextMeteorAt = time + 1600;
+      if (!nextMeteorAt) nextMeteorAt = time + FIRST_METEOR_DELAY;
       if (!meteor && time >= nextMeteorAt) spawnMeteor(time);
       drawMeteor(time, palette);
     } else {
@@ -198,7 +199,7 @@
     theme = currentTheme();
     updateSize();
     buildStars();
-    if (!nextMeteorAt) nextMeteorAt = performance.now() + 1600;
+    if (!nextMeteorAt) nextMeteorAt = performance.now() + FIRST_METEOR_DELAY;
     draw(performance.now(), true);
     schedule();
   }
