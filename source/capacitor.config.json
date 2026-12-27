@@ -1,0 +1,11 @@
+{
+  "appId": "id.rapiuang.app",
+  "appName": "MyWallet",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
