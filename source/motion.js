@@ -201,19 +201,32 @@
   }
 
   /* ---------- Page navigation entrance ---------- */
-  // Animate the page shell rather than replaying every dashboard card. The
-  // initial dashboard reveal remains once-per-session, including after tabs.
+  // Animate the page shell rather than replaying every dashboard card. Swipes
+  // use a horizontal iOS-like curve; ordinary taps keep the subtle vertical entrance.
+  let navigationDirection = 0;
+  function setNavigationDirection(direction) {
+    navigationDirection = direction === 1 || direction === -1 ? direction : 0;
+  }
   function animatePageNavigation(app, snapshot) {
     const currentPage = pageName(app);
     const previousPage = snapshot && snapshot.page;
+    const direction = snapshot && snapshot.direction;
     if (!previousPage || previousPage === currentPage || reduced() || document.hidden) return;
     const page = app.querySelector('.page');
     if (!page || typeof page.animate !== 'function') return;
+    const horizontal = direction === 1 || direction === -1;
+    const from = horizontal ? `translateX(${direction * 100}%)` : 'translateY(10px)';
+    const to = horizontal ? 'translateX(0)' : 'translateY(0)';
     page.dataset.pageMotion = 'running';
+    page.dataset.pageDirection = horizontal ? String(direction) : 'vertical';
     const animation = page.animate([
-      { transform: 'translateY(10px)' },
-      { transform: 'translateY(0)' }
-    ], { duration: 220, easing: EASE, fill: 'both' });
+      { transform: from, opacity: horizontal ? .72 : 1 },
+      { transform: to, opacity: 1 }
+    ], {
+      duration: horizontal ? 320 : 220,
+      easing: horizontal ? 'cubic-bezier(.32, .72, 0, 1)' : EASE,
+      fill: 'both'
+    });
     const finish = () => {
       animation.onfinish = null;
       animation.oncancel = null;
@@ -507,7 +520,9 @@
         bars
       };
     });
-    return { page: pageName(app), charts };
+    const direction = navigationDirection;
+    navigationDirection = 0;
+    return { page: pageName(app), charts, direction };
   }
 
   function adoptDonut(wrap, oldChart) {
@@ -696,8 +711,9 @@
   const swipeQuery = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
   const gesture = {
     active: false, pointerId: null, startX: 0, startY: 0, dx: 0, dy: 0,
-    horizontal: false, main: null, page: null, captured: false, startTarget: null,
-    suppressClick: null
+    horizontal: false, main: null, page: null, nav: null, captureElement: null,
+    captured: false, startTarget: null, frame: 0, lastX: 0, lastY: 0,
+    lastTime: 0, velocity: 0, suppressClick: null
   };
 
   function swipeEnabled() {
@@ -707,9 +723,9 @@
       !document.body.classList.contains('modal-open') && !document.querySelector('#modal-root .modal-backdrop, .select-popup');
   }
 
-  function horizontalScroller(target, main) {
+  function horizontalScroller(target, root) {
     let node = target;
-    while (node && node !== main) {
+    while (node && node !== root) {
       const style = getComputedStyle(node);
       if ((style.overflowX === 'auto' || style.overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1) return true;
       node = node.parentElement;
@@ -718,36 +734,92 @@
   }
 
   function canSwipe(target, main) {
-    if (!target || target.nodeType !== 1 || !main.contains(target)) return false;
-    if (target.closest('input, textarea, select, a, [contenteditable="true"], .select-control, .select-popup, .modal-backdrop, .smart-examples, .filter-chips, [data-no-swipe]')) return false;
-    return !horizontalScroller(target, main);
+    if (!target || target.nodeType !== 1) return false;
+    const nav = document.querySelector('.bottom-nav');
+    const inNav = !!(nav && nav.contains(target));
+    if (!main.contains(target) && !inNav) return false;
+    // Keep form controls and horizontal scrollers out of page gestures. Nav
+    // buttons are allowed to start a swipe, but a normal tap still clicks.
+    if (!inNav && target.closest('input, textarea, select, a, [contenteditable="true"], .select-control, .select-popup, .modal-backdrop, .smart-examples, .filter-chips, [data-no-swipe]')) return false;
+    if (inNav && target.closest('.select-popup, .modal-backdrop, [data-no-swipe]')) return false;
+    return !horizontalScroller(target, inNav ? nav : main);
+  }
+
+  function swipeOffset(dx) {
+    return reduced() ? 0 : Math.max(-72, Math.min(72, dx * .32));
+  }
+
+  function updateVelocity(x, y, now) {
+    const elapsed = now - gesture.lastTime;
+    if (elapsed <= 0) return;
+    const instant = (x - gesture.lastX) / elapsed;
+    gesture.velocity = gesture.velocity * .55 + instant * .45;
+    gesture.lastX = x;
+    gesture.lastY = y;
+    gesture.lastTime = now;
+  }
+
+  function scheduleSwipeFrame() {
+    if (gesture.frame || !gesture.active || !gesture.horizontal || !gesture.page) return;
+    gesture.frame = requestAnimationFrame(() => {
+      gesture.frame = 0;
+      if (!gesture.active || !gesture.horizontal || !gesture.page) return;
+      gesture.page.style.setProperty('--swipe-offset', `${swipeOffset(gesture.dx)}px`);
+    });
+  }
+
+  function springBack(page, offset) {
+    if (!page || reduced() || typeof page.animate !== 'function') return;
+    page.dataset.pageMotion = 'settling';
+    const animation = page.animate([
+      { transform: `translateX(${offset}px)` },
+      { transform: 'translateX(0)' }
+    ], { duration: 280, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'both' });
+    const finish = () => {
+      animation.onfinish = null;
+      animation.oncancel = null;
+      animation.cancel();
+      if (page.isConnected) page.dataset.pageMotion = 'idle';
+    };
+    animation.onfinish = finish;
+    animation.oncancel = finish;
   }
 
   function resetGesture() {
-    if (gesture.captured && gesture.main && gesture.main.hasPointerCapture && gesture.main.hasPointerCapture(gesture.pointerId)) {
-      try { gesture.main.releasePointerCapture(gesture.pointerId); } catch (e) { /* ignore */ }
+    if (gesture.frame) {
+      cancelAnimationFrame(gesture.frame);
+      gesture.frame = 0;
+    }
+    const captureElement = gesture.captureElement;
+    if (gesture.captured && captureElement && captureElement.hasPointerCapture && captureElement.hasPointerCapture(gesture.pointerId)) {
+      try { captureElement.releasePointerCapture(gesture.pointerId); } catch (e) { /* ignore */ }
     }
     if (gesture.page) {
       gesture.page.classList.remove('is-swiping');
       gesture.page.style.removeProperty('--swipe-offset');
     }
     if (gesture.main) gesture.main.classList.remove('is-swiping');
+    if (gesture.nav) gesture.nav.classList.remove('is-swiping');
     gesture.active = false;
     gesture.pointerId = null;
     gesture.horizontal = false;
     gesture.main = null;
     gesture.page = null;
+    gesture.nav = null;
+    gesture.captureElement = null;
     gesture.captured = false;
     gesture.startTarget = null;
+    gesture.velocity = 0;
   }
 
   document.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0) || !swipeEnabled()) return;
+    if (gesture.active || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0) || !swipeEnabled()) return;
     const main = document.getElementById('main-content');
     const target = event.target;
     if (!main || !canSwipe(target, main)) return;
     const page = main.querySelector('.page');
     if (!page) return;
+    const nav = document.querySelector('.bottom-nav');
     gesture.active = true;
     gesture.pointerId = event.pointerId;
     gesture.startX = event.clientX;
@@ -757,12 +829,19 @@
     gesture.horizontal = false;
     gesture.main = main;
     gesture.page = page;
+    gesture.nav = nav;
+    gesture.captureElement = nav && nav.contains(target) ? nav : main;
     gesture.captured = false;
     gesture.startTarget = target;
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+    gesture.lastTime = performance.now();
+    gesture.velocity = 0;
   }, true);
 
   document.addEventListener('pointermove', (event) => {
     if (!gesture.active || event.pointerId !== gesture.pointerId || !gesture.main || !gesture.page) return;
+    updateVelocity(event.clientX, event.clientY, performance.now());
     const dx = event.clientX - gesture.startX;
     const dy = event.clientY - gesture.startY;
     gesture.dx = dx;
@@ -774,27 +853,32 @@
       gesture.horizontal = true;
       gesture.main.classList.add('is-swiping');
       gesture.page.classList.add('is-swiping');
-      if (gesture.main.setPointerCapture) {
-        try { gesture.main.setPointerCapture(event.pointerId); gesture.captured = true; } catch (e) { /* ignore */ }
+      if (gesture.nav) gesture.nav.classList.add('is-swiping');
+      const captureElement = gesture.captureElement;
+      if (captureElement && captureElement.setPointerCapture) {
+        try { captureElement.setPointerCapture(event.pointerId); gesture.captured = true; } catch (e) { /* ignore */ }
       }
     }
-    const offset = reduced() ? 0 : Math.max(-48, Math.min(48, dx * 0.18));
-    gesture.page.style.setProperty('--swipe-offset', `${offset}px`);
+    scheduleSwipeFrame();
   }, true);
 
   document.addEventListener('pointerup', (event) => {
     if (!gesture.active || event.pointerId !== gesture.pointerId) return;
-    const dx = event.clientX - gesture.startX;
-    const dy = event.clientY - gesture.startY;
+    const endX = Number.isFinite(event.clientX) ? event.clientX : gesture.lastX;
+    const endY = Number.isFinite(event.clientY) ? event.clientY : gesture.lastY;
+    if (endX !== gesture.lastX || endY !== gesture.lastY) updateVelocity(endX, endY, performance.now());
+    const dx = endX - gesture.startX;
+    const dy = endY - gesture.startY;
     const horizontal = gesture.horizontal;
     const main = gesture.main;
     const page = gesture.page;
     const startTarget = gesture.startTarget;
-    const endX = event.clientX;
-    const endY = event.clientY;
+    const offset = swipeOffset(dx);
     const current = page && page.dataset.page;
     const distance = Math.abs(dx);
-    const shouldNavigate = horizontal && distance >= Math.max(56, (main ? main.clientWidth : 0) * 0.18) && distance > Math.abs(dy) * 1.2;
+    const flick = distance >= 24 && Math.abs(gesture.velocity) >= .15 && Math.sign(gesture.velocity) === Math.sign(dx);
+    const shouldNavigate = horizontal && distance > Math.abs(dy) * 1.2 &&
+      (distance >= Math.max(44, (main ? main.clientWidth : 0) * .12) || flick);
     let nextPage = '';
     if (shouldNavigate && current) {
       const items = [...document.querySelectorAll('.bottom-nav .nav-item[data-page]')];
@@ -808,7 +892,10 @@
       // Only the compatibility click from this gesture may be cancelled. A
       // later tap on the same control must remain a normal click.
       gesture.suppressClick = startTarget ? { target: startTarget, x: endX, y: endY, until: Date.now() + 500 } : null;
+      if (window.MyWalletMotion) window.MyWalletMotion.setNavigationDirection(dx < 0 ? 1 : -1);
       window.location.hash = `#/${nextPage}`;
+    } else if (horizontal) {
+      springBack(page, offset);
     }
   }, true);
   document.addEventListener('pointercancel', (event) => {
@@ -843,6 +930,7 @@
     collapse,
     flipRows,
     reduced,
+    setNavigationDirection,
     ease: EASE,
     durations: D
   };
