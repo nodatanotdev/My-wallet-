@@ -1,15 +1,18 @@
 /* MyWallet Service Worker — offline-first app shell */
-const CACHE_VERSION = 'mywallet-v1.1.2';
+// Internal cache key; the user-facing MyWallet version remains 1.0.0.
+const CACHE_VERSION = 'mywallet-v1.0.0';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './starfield.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
-  './icons/mywallet-logo.png'
+  './icons/mywallet-logo.png',
+  './icons/mywallet-logo-transparent.png'
 ];
 
 self.addEventListener('install', (event) => {

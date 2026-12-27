@@ -20,7 +20,8 @@ Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/
 - Pada first-ever launch, nama wajib diisi sebelum aplikasi dapat dibuka. Setelah nama tersimpan, cold start berikutnya langsung masuk; nama dapat diubah di Pengaturan tetapi tidak boleh dikosongkan.
 - Data lama tetap dibaca dari storage RapiUang agar migrasi tidak menghapus transaksi. Cadangan baru menggunakan nama MyWallet dan tetap menerima cadangan lama.
 - `applicationId` Capacitor dipertahankan sebagai `id.rapiuang.app`; `appName` menjadi MyWallet. Build APK baru belum menjadi bagian deployment web ini.
-- Splash loading memakai arah visual blognodata.my.id sebagai referensi inspirasi, bukan klaim replika pixel-perfect.
+- Versi aplikasi tetap **1.0.0**. Splash loading menampilkan kredit kecil `by nodata`.
+- Starfield lokal dan efek Liquid Glass disesuaikan untuk tema Glass Vault/Obsidian Gold; implementasi bintang bersifat original dan mendukung reduced motion serta reduced transparency.
 
 ## Deployment
 

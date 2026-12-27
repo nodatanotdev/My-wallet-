@@ -17,6 +17,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <script>
     (function () {
+      document.documentElement.classList.add('booting');
+      window.__mywalletSplashStartedAt = Date.now();
       try {
         var pref = localStorage.getItem('mywallet-theme') || localStorage.getItem('rapiuang-theme') || 'system';
         var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -148,6 +150,15 @@ body {
   overflow-x: hidden;
 }
 body.modal-open { overflow: hidden; }
+/* Original, lightweight star layer. Content stays above it; splash and
+   onboarding use translucent surfaces so the stars remain visible there. */
+.starfield {
+  position: fixed; inset: 0; z-index: 0; display: block;
+  width: 100%; height: 100%; pointer-events: none;
+  opacity: var(--starfield-opacity, .8);
+}
+#app { position: relative; z-index: 1; }
+html.booting #app, html.booting #onboarding-root { visibility: hidden; }
 h1, h2, h3, h4, p { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -299,7 +310,7 @@ html[data-theme="dark"] .nav-fab-btn { color: #06251c; background: linear-gradie
 
 /* Page transitions */
 .page { animation: page-in .34s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes page-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes page-in { from { transform: translateY(9px); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
@@ -691,7 +702,7 @@ html[data-theme="dark"] .spinner { border-color: rgba(5, 36, 27, .25); border-to
 .chip {
   display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 8px 13px; border-radius: 99px;
   font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--border);
-  white-space: nowrap; transition: all .18s ease; box-shadow: var(--shadow-xs);
+  white-space: nowrap; transition: border-color .18s ease, box-shadow .18s ease; box-shadow: var(--shadow-xs);
 }
 .chip:hover { color: var(--text); border-color: var(--border-strong); }
 .chip.is-active { background: var(--text); color: var(--surface); border-color: var(--text); box-shadow: 0 6px 14px rgba(15, 35, 26, .16); }
@@ -1115,6 +1126,15 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   --surface-2: rgba(241, 243, 246, .88);
   --surface-3: #e5e9ee;
   --surface-glass: rgba(255, 255, 255, .72);
+  --glass-card: rgba(255, 255, 255, .66);
+  --glass-card-strong: rgba(255, 255, 255, .84);
+  --glass-sheen: rgba(255, 255, 255, .58);
+  --glass-rim: rgba(255, 255, 255, .78);
+  --glass-border: rgba(191, 200, 211, .72);
+  --glass-fallback: #ffffff;
+  --hero-fallback: #20242b;
+  --splash-bg: rgba(243, 244, 246, .88);
+  --starfield-opacity: .72;
   --text: #20242b;
   --text-soft: #3e4652;
   --muted: #59636f;
@@ -1127,7 +1147,7 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   --primary-ink: #664814;
   --lime: #a77b27;
   --lime-soft: #f5ecd8;
-  --green: #347761;
+  --green: #2f6f59;
   --green-soft: #e3f1eb;
   --coral: #a94442;
   --coral-soft: #fae9e8;
@@ -1137,9 +1157,9 @@ html[data-theme="dark"] .icon-btn.glass { background: rgba(255, 255, 255, .1); }
   --blue-soft: #e6f0f6;
   --violet: #6d58a5;
   --violet-soft: #eeeaf7;
-  --hero-from: #20242b;
-  --hero-mid: #3b3427;
-  --hero-to: #8b6729;
+  --hero-from: rgba(32, 36, 43, .88);
+  --hero-mid: rgba(59, 52, 39, .84);
+  --hero-to: rgba(139, 103, 41, .80);
   --hero-ink: #ffffff;
   --shadow-xs: 0 1px 2px rgba(32, 36, 43, .05);
   --shadow-sm: 0 5px 18px rgba(32, 36, 43, .07), 0 1px 2px rgba(32, 36, 43, .04);
@@ -1154,6 +1174,15 @@ html[data-theme="dark"] {
   --surface-2: #17181c;
   --surface-3: #222329;
   --surface-glass: rgba(15, 16, 19, .78);
+  --glass-card: rgba(20, 21, 24, .72);
+  --glass-card-strong: rgba(20, 21, 24, .88);
+  --glass-sheen: rgba(241, 210, 127, .10);
+  --glass-rim: rgba(241, 210, 127, .28);
+  --glass-border: rgba(224, 184, 95, .24);
+  --glass-fallback: #141518;
+  --hero-fallback: #101114;
+  --splash-bg: rgba(9, 10, 12, .88);
+  --starfield-opacity: .82;
   --text: #f4f1e8;
   --text-soft: #d2d0c9;
   --muted: #aaa9a4;
@@ -1176,9 +1205,9 @@ html[data-theme="dark"] {
   --blue-soft: rgba(131, 185, 219, .13);
   --violet: #b39bea;
   --violet-soft: rgba(179, 155, 234, .14);
-  --hero-from: #101114;
-  --hero-mid: #282319;
-  --hero-to: #76551f;
+  --hero-from: rgba(16, 17, 20, .86);
+  --hero-mid: rgba(40, 35, 25, .82);
+  --hero-to: rgba(118, 85, 31, .78);
   --hero-ink: #fffaf0;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, .3);
   --shadow-sm: 0 6px 18px rgba(0, 0, 0, .25);
@@ -1224,6 +1253,55 @@ html[data-theme="dark"] .toast .toast-ic { background: rgba(132, 96, 34, .12); c
 html[data-theme="dark"] .toast-action { color: #664814; }
 .balance-card { box-shadow: 0 20px 42px rgba(32, 36, 43, .22), inset 0 1px 0 rgba(255, 255, 255, .12); }
 .balance-card::before { background: radial-gradient(circle at 35% 35%, rgba(224, 184, 95, .34), rgba(224, 184, 95, .04) 62%, transparent 72%); }
+
+/* Liquid Glass surfaces: Glass Vault for light, Obsidian Gold for dark.
+   Keep text and controls readable while allowing the local star layer through. */
+:is(.sidebar, .mobile-topbar, .bottom-nav, .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .empty-state, .preview-card, .sheet, .onboarding-card, .balance-card) {
+  background-color: var(--glass-card);
+  background-image: linear-gradient(135deg, var(--glass-sheen), transparent 48%);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-rim);
+}
+.sidebar, .mobile-topbar, .bottom-nav {
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+.balance-card {
+  background-color: transparent;
+  background-image: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-mid) 52%, var(--hero-to) 100%);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+  box-shadow: 0 20px 42px rgba(32, 36, 43, .22), inset 0 1px 0 var(--glass-rim);
+}
+.onboarding-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-rim);
+}
+.sheet-foot { background: var(--glass-card-strong); }
+
+/* Opaque fallbacks are intentional: glass is an enhancement, never a
+   requirement for reading or using the app. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.sidebar, .mobile-topbar, .bottom-nav, .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .empty-state, .preview-card, .sheet, .onboarding-card, .balance-card) {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .balance-card { background: var(--hero-fallback); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(.sidebar, .mobile-topbar, .bottom-nav, .card, .stat-card, .date-group, .summary-tile, .snapshot-tile, .welcome-card, .empty-state, .preview-card, .sheet, .onboarding-card, .balance-card) {
+    background: var(--glass-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .balance-card { background: var(--hero-fallback) !important; }
+  .starfield { display: none; }
+}
 .theme-option.is-active { border-color: var(--primary); color: var(--primary-ink); }
 .field input:focus, .field textarea:focus, .field select:focus, .smart-input-wrap:focus-within { outline: none; }
 input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
@@ -1231,34 +1309,38 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   outline-offset: 3px;
 }
 
-/* Loading / splash */
+/* Loading / splash — 1.10 s visible + 0.38 s exit = about 1.48 s total. */
 .boot-splash {
   position: fixed; inset: 0; z-index: 400; display: grid; place-items: center;
-  padding: 24px; background: var(--bg); transition: opacity .35s ease, visibility .35s ease;
+  padding: 24px; background: var(--splash-bg); transition: opacity .35s ease, visibility .35s ease;
 }
 .boot-splash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-.splash-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.splash-card { display: flex; flex-direction: column; align-items: center; text-align: center; animation: splash-enter .45s cubic-bezier(.2, .7, .2, 1) both; }
 .splash-logo-mark { width: 96px; height: 96px; border-radius: 25px; box-shadow: 0 16px 40px rgba(0, 0, 0, .28); }
 .splash-wordmark { margin-top: 18px; color: var(--text); font-size: 30px; font-weight: 800; letter-spacing: -.055em; }
 .splash-tagline { margin-top: 7px; color: var(--muted); font-size: 13px; }
 .splash-progress { display: block; width: 168px; height: 4px; margin-top: 28px; overflow: hidden; border-radius: 99px; background: var(--surface-3); }
-.splash-progress > span { display: block; width: 45%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-strong)); animation: mywallet-loading 1.15s ease-in-out infinite; }
-.splash-reference { margin-top: 24px; color: var(--muted); font-size: 11px; text-decoration: none; }
-.splash-reference:hover { color: var(--primary-ink); text-decoration: underline; }
-@keyframes mywallet-loading { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
+.splash-progress > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-strong)); transform: scaleX(0); transform-origin: left center; animation: mywallet-loading 1.1s cubic-bezier(.16, .8, .3, 1) forwards; }
+.splash-reference { margin-top: 18px; color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.4; letter-spacing: 0; text-decoration: none; }
+@keyframes mywallet-loading {
+  0% { transform: scaleX(0); opacity: .65; }
+  65% { transform: scaleX(.78); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes splash-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .noscript-note { position: fixed; inset: auto 20px 20px; z-index: 500; padding: 16px; border-radius: 14px; background: var(--surface); color: var(--text); text-align: center; }
 
 /* Required first-run name gate */
 #onboarding-root[hidden] { display: none; }
-#onboarding-root { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: var(--bg); }
+#onboarding-root { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: transparent; }
 .onboarding-layout { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
 .onboarding-hero {
   position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
   padding: 42px 28px; color: #fffaf0;
-  background: radial-gradient(circle at 80% 10%, rgba(224, 184, 95, .24), transparent 42%), linear-gradient(145deg, #101114, #282319 58%, #76551f);
+  background: radial-gradient(circle at 80% 10%, rgba(224, 184, 95, .20), transparent 42%), linear-gradient(145deg, rgba(16, 17, 20, .92), rgba(40, 35, 25, .88) 58%, rgba(118, 85, 31, .84));
 }
 .onboarding-hero::after { content: ""; position: absolute; width: 280px; height: 280px; right: -110px; bottom: -120px; border: 1px solid rgba(224, 184, 95, .22); border-radius: 50%; box-shadow: 0 0 0 34px rgba(224, 184, 95, .04), 0 0 0 68px rgba(224, 184, 95, .025); }
-.onboarding-logo { width: min(250px, 72vw); height: auto; margin: 0 0 24px -12px; border-radius: 20px; }
+.onboarding-logo { position: relative; z-index: 1; display: block; width: min(168px, 56vw); height: auto; margin: 0 auto 22px; border-radius: 0; box-shadow: none; object-fit: contain; }
 .onboarding-kicker { margin: 0 0 10px; color: #e0b85f; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .onboarding-hero h1 { max-width: 440px; margin: 0; font-size: clamp(30px, 6vw, 52px); line-height: 1.06; letter-spacing: -.055em; }
 .onboarding-hero > p:not(.onboarding-kicker) { max-width: 420px; margin: 16px 0 0; color: rgba(255, 250, 240, .72); font-size: 14px; line-height: 1.65; }
@@ -1283,11 +1365,12 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 @media (min-width: 820px) {
   .onboarding-layout { grid-template-columns: minmax(0, 1.08fr) minmax(380px, .92fr); }
   .onboarding-hero { padding: 56px clamp(36px, 6vw, 88px); }
+  .onboarding-logo { width: 210px; margin-bottom: 24px; }
   .onboarding-card { padding: 56px clamp(34px, 5vw, 72px); }
 }
 @media (max-width: 519px) {
   .onboarding-hero { padding: 30px 24px 26px; }
-  .onboarding-logo { width: 180px; margin-bottom: 14px; }
+  .onboarding-logo { width: 156px; margin-bottom: 16px; }
   .onboarding-hero h1 { font-size: 31px; }
   .onboarding-hero > p:not(.onboarding-kicker) { margin-top: 10px; font-size: 13px; }
   .onboarding-features { margin-top: 17px; }
@@ -1296,13 +1379,18 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   .onboarding-intro { margin-bottom: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .boot-splash, .splash-progress > span { transition: none !important; animation: none !important; }
+  .boot-splash, .splash-card, .splash-progress > span { transition: none !important; animation: none !important; }
   .splash-progress > span { width: 100%; transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .boot-splash, #onboarding-root { background: var(--bg) !important; }
+  .sheet-foot { background: var(--glass-fallback) !important; }
 }
 
   </style>
 </head>
 <body>
+<canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="brandGrad" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#109273"/><stop offset=".55" stop-color="#0b6c53"/><stop offset="1" stop-color="#074a39"/></linearGradient>
@@ -1371,11 +1459,11 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 </svg>
 <div id="boot-splash" class="boot-splash" role="status" aria-live="polite" aria-label="Memuat MyWallet">
   <div class="splash-card">
-    <img class="splash-logo-mark" src="./icons/icon-192.png" alt="" width="96" height="96">
+    <img class="splash-logo-mark" src="./icons/icon-192.png" alt="" width="96" height="96" decoding="async">
     <span class="splash-wordmark">MyWallet</span>
     <span class="splash-tagline">Keuanganmu, lebih rapi.</span>
     <span class="splash-progress" aria-hidden="true"><span></span></span>
-    <a class="splash-reference" href="https://www.blognodata.my.id/" target="_blank" rel="noopener noreferrer">Inspirasi visual · blognodata.my.id <span aria-hidden="true">↗</span></a>
+    <span class="splash-reference splash-credit">by nodata</span>
   </div>
 </div>
 <div id="onboarding-root" hidden></div>
@@ -1383,15 +1471,20 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <noscript><div class="noscript-note">MyWallet membutuhkan JavaScript untuk menyimpan dan menampilkan data keuanganmu.</div></noscript>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
+<script src="./starfield.js"></script>
 <script>
 /* ============================================================
-   MyWallet v1.1.2 — Aplikasi keuangan pribadi offline-first
-   Satu berkas: HTML + CSS + JavaScript. Tanpa dependensi eksternal.
+   MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
+   Aplikasi statis: HTML + CSS + JavaScript. Tanpa dependensi eksternal.
    ============================================================ */
 (() => {
 'use strict';
 
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.0.0';
+const SPLASH_VISIBLE_MS = 1100;
+const SPLASH_EXIT_MS = 380;
+const splashStartedAt = window.__mywalletSplashStartedAt || Date.now();
+let splashHideScheduled = false;
 // Keep legacy data keys for a non-destructive MyWallet migration.
 const LS_KEY = 'rapiuang-data-v1';
 const THEME_KEY = 'mywallet-theme';
@@ -2738,7 +2831,7 @@ function needsOnboarding() {
 function onboardingHTML() {
   return `<div class="onboarding-layout">
     <section class="onboarding-hero" aria-label="MyWallet">
-      <img class="onboarding-logo" src="./icons/mywallet-logo.png" alt="MyWallet" width="768" height="768">
+      <img class="onboarding-logo" src="./icons/mywallet-logo-transparent.png" alt="MyWallet" width="512" height="512" decoding="async">
       <p class="onboarding-kicker">Selamat datang di MyWallet</p>
       <h1>Uangmu,<br>lebih rapi.</h1>
       <p>Satu tempat untuk pemasukan, pengeluaran, utang, dan piutang. Data tetap di perangkatmu dan bisa dipakai offline.</p>
@@ -4990,13 +5083,34 @@ function registerServiceWorker() {
 }
 
 /* ---------- Boot ---------- */
+function revealBootContent() {
+  document.documentElement.classList.remove('booting');
+  const input = document.getElementById('onboarding-name');
+  if (input && !input.value) {
+    requestAnimationFrame(() => {
+      try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    });
+  }
+}
 function hideBootSplash() {
   const splash = document.getElementById('boot-splash');
-  if (!splash) return;
-  splash.classList.add('is-hidden');
-  splash.setAttribute('aria-hidden', 'true');
+  if (!splash) { revealBootContent(); return; }
+  if (splashHideScheduled) return;
+  splashHideScheduled = true;
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  setTimeout(() => { if (splash.isConnected) splash.remove(); }, reduced ? 0 : 380);
+  const elapsed = Date.now() - splashStartedAt;
+  const delay = reduced ? 0 : Math.max(0, SPLASH_VISIBLE_MS - elapsed);
+  const beginExit = () => {
+    if (!splash.isConnected) { revealBootContent(); return; }
+    splash.classList.add('is-hidden');
+    splash.setAttribute('aria-hidden', 'true');
+    setTimeout(() => {
+      if (splash.isConnected) splash.remove();
+      revealBootContent();
+    }, reduced ? 0 : SPLASH_EXIT_MS);
+  };
+  if (delay > 0) setTimeout(beginExit, delay);
+  else beginExit();
 }
 
 async function boot() {
@@ -5011,7 +5125,7 @@ async function boot() {
   }
   handleRoute();
   registerServiceWorker();
-  setTimeout(hideBootSplash, 450);
+  hideBootSplash();
 }
 
 boot().catch((err) => {
