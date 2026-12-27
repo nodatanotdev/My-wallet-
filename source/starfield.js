@@ -11,8 +11,8 @@
   const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const transparencyQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-transparency: reduce)') : null;
   const palettes = {
-    light: { star: '102,78,38', core: '133,99,42', glint: '151,110,43', meteor: '151,110,43', opacity: .82, headAlpha: .46 },
-    dark: { star: '241,210,127', core: '255,250,240', glint: '224,184,95', meteor: '241,210,127', opacity: .84, headAlpha: .68 }
+    light: { star: '112,83,36', core: '151,110,43', glint: '166,124,45', meteor: '166,124,45', opacity: .9, headAlpha: .72 },
+    dark: { star: '241,210,127', core: '255,250,240', glint: '224,184,95', meteor: '241,210,127', opacity: .92, headAlpha: .85 }
   };
 
   let theme = 'light';
@@ -77,9 +77,9 @@
 
   function buildStars() {
     const random = seededRandom(0x4D79576C + Math.round(width) * 31 + Math.round(height));
-    const count = Math.min(150, Math.max(54, Math.round((width * height) / 10000)));
-    const sizes = [.55, .85, 1.25];
-    const alphas = theme === 'light' ? [.30, .46, .62] : [.20, .32, .46];
+    const count = Math.min(220, Math.max(84, Math.round((width * height) / 6800)));
+    const sizes = [.70, 1.15, 1.70];
+    const alphas = theme === 'light' ? [.38, .54, .72] : [.28, .42, .58];
     stars = Array.from({ length: count }, () => {
       const roll = random();
       const layer = roll < .54 ? 0 : roll < .89 ? 1 : 2;
@@ -98,13 +98,13 @@
     const fromLeft = Math.random() > .5;
     meteor = {
       start: time,
-      duration: 1200 + Math.random() * 500,
-      x: fromLeft ? width * .12 : width * .88,
-      y: height * .10 + Math.random() * height * .24,
-      dx: (fromLeft ? 1 : -1) * (90 + Math.random() * 70),
-      dy: 65 + Math.random() * 55
+      duration: 1350 + Math.random() * 550,
+      x: fromLeft ? width * .08 : width * .94,
+      y: height * .06 + Math.random() * height * .28,
+      dx: (fromLeft ? 1 : -1) * (170 + Math.random() * 110),
+      dy: 105 + Math.random() * 80
     };
-    nextMeteorAt = time + 7000 + Math.random() * 7000;
+    nextMeteorAt = time + 2200 + Math.random() * 3600;
   }
 
   function drawMeteor(time, palette) {
@@ -113,22 +113,25 @@
     if (progress < 0 || progress >= 1) { meteor = null; return; }
     const x = meteor.x + meteor.dx * progress;
     const y = meteor.y + meteor.dy * progress;
-    const tailX = x - meteor.dx * .48;
-    const tailY = y - meteor.dy * .48;
+    const tailX = x - meteor.dx * .68;
+    const tailY = y - meteor.dy * .68;
     const gradient = ctx.createLinearGradient(tailX, tailY, x, y);
     gradient.addColorStop(0, `rgba(${palette.meteor},0)`);
-    gradient.addColorStop(1, `rgba(${palette.meteor},.58)`);
+    gradient.addColorStop(.65, `rgba(${palette.meteor},.24)`);
+    gradient.addColorStop(1, `rgba(${palette.meteor},.82)`);
     ctx.globalAlpha = 1;
-    // A restrained head glow keeps meteors visible without becoming a flash.
-    const headGlow = ctx.createRadialGradient(x, y, 0, x, y, 11);
+    // The longer, brighter tail and glow remain subtle but visible through glass.
+    const headGlow = ctx.createRadialGradient(x, y, 0, x, y, 18);
     headGlow.addColorStop(0, `rgba(${palette.core},${palette.headAlpha})`);
+    headGlow.addColorStop(.25, `rgba(${palette.meteor},.28)`);
     headGlow.addColorStop(1, `rgba(${palette.meteor},0)`);
     ctx.fillStyle = headGlow;
     ctx.beginPath();
-    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.arc(x, y, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = gradient;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(tailX, tailY);
     ctx.lineTo(x, y);
@@ -157,7 +160,7 @@
     });
 
     if (animate) {
-      if (!nextMeteorAt) nextMeteorAt = time + 4500;
+      if (!nextMeteorAt) nextMeteorAt = time + 1600;
       if (!meteor && time >= nextMeteorAt) spawnMeteor(time);
       drawMeteor(time, palette);
     } else {
@@ -195,7 +198,7 @@
     theme = currentTheme();
     updateSize();
     buildStars();
-    if (!nextMeteorAt) nextMeteorAt = performance.now() + 4500;
+    if (!nextMeteorAt) nextMeteorAt = performance.now() + 1600;
     draw(performance.now(), true);
     schedule();
   }

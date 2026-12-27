@@ -200,6 +200,30 @@
     }, end);
   }
 
+  /* ---------- Page navigation entrance ---------- */
+  // Animate the page shell rather than replaying every dashboard card. The
+  // initial dashboard reveal remains once-per-session, including after tabs.
+  function animatePageNavigation(app, snapshot) {
+    const currentPage = pageName(app);
+    const previousPage = snapshot && snapshot.page;
+    if (!previousPage || previousPage === currentPage || reduced() || document.hidden) return;
+    const page = app.querySelector('.page');
+    if (!page || typeof page.animate !== 'function') return;
+    page.dataset.pageMotion = 'running';
+    const animation = page.animate([
+      { transform: 'translateY(10px)' },
+      { transform: 'translateY(0)' }
+    ], { duration: 220, easing: EASE, fill: 'both' });
+    const finish = () => {
+      animation.onfinish = null;
+      animation.oncancel = null;
+      animation.cancel();
+      if (page.isConnected) page.dataset.pageMotion = 'idle';
+    };
+    animation.onfinish = finish;
+    animation.oncancel = finish;
+  }
+
   /* ---------- SVG donut charts ---------- */
   const donutAnimations = new WeakMap();
   const seenCharts = new Set();
@@ -570,6 +594,7 @@
     initialScreenPending = false;
     initCharts(app, snapshot);
     initCounters(app, initial);
+    animatePageNavigation(app, snapshot);
     if (initial && app.querySelector('.home-page')) revealDashboard(app);
   }
 
@@ -653,6 +678,10 @@
     });
     document.querySelectorAll('[data-donut-chart]').forEach((wrap) => finishDonut(wrap, wrap.__motionTarget || donutModel(wrap, false)));
     document.querySelectorAll('[data-breakdown-chart]').forEach(finishBreakdown);
+    document.querySelectorAll('.page[data-page-motion="running"]').forEach((page) => {
+      page.getAnimations().forEach((animation) => animation.cancel());
+      page.dataset.pageMotion = 'idle';
+    });
     const home = document.querySelector('.home-page');
     if (home) home.dataset.dashboardReveal = 'complete';
   }

@@ -1622,6 +1622,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
+  <link rel="stylesheet" href="./design.css">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1707,6 +1708,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <script src="./starfield.js"></script>
 <script src="./motion.js"></script>
+<script src="./selects.js"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -3315,6 +3317,7 @@ function render() {
       </div>
     </div>
     ${bottomNavHTML()}`;
+  if (window.MyWalletSelects) window.MyWalletSelects.enhance(app);
   const bar = document.getElementById('mobile-topbar');
   if (bar && window.scrollY > 4) bar.classList.add('is-scrolled');
   if (window.MyWalletMotion) window.MyWalletMotion.afterRender(app, motionSnapshot);
@@ -3903,7 +3906,7 @@ function reportsBreakdownHTML(list, kind) {
         <span class="breakdown-count">${e.count}×</span>
         <span class="breakdown-amount">${formatRp(e.amount)}</span>
       </div>
-      <div class="breakdown-bar"><div class="breakdown-fill" data-target-width="${width}" style="width:${width}%;background:${e.cat.color}"></div></div>
+      <div class="breakdown-bar"><div class="breakdown-fill" data-target-width="${width}" style="--cat-color:${e.cat.color};width:${width}%;background:${e.cat.color}"></div></div>
     </div>`;
   }).join('');
   return `<section class="card chart-card chart-breakdown" data-chart="breakdown" data-kind="${kind}" data-month="${monthKey}" data-account="${esc(state.report.account || 'all')}" aria-label="Rincian kategori">${head}<div class="breakdown-list" data-breakdown-chart data-chart-key="breakdown">${rows}</div>
@@ -4009,11 +4012,11 @@ function renderReportsPage() {
     <div class="debt-snapshot" aria-label="Posisi utang dan piutang aktif">
       <div class="snapshot-tile tone-amber">
         <span class="snapshot-ic">${icon('landmark')}</span>
-        <div><span>Utang aktif (belum lunas)</span><strong>${formatRp(snapshot.debt)}</strong></div>
+        <div class="snapshot-copy"><span>Utang aktif (belum lunas)</span><strong>${formatRp(snapshot.debt)}</strong></div>
       </div>
       <div class="snapshot-tile tone-blue">
         <span class="snapshot-ic">${icon('hand-coins')}</span>
-        <div><span>Piutang aktif (belum lunas)</span><strong>${formatRp(snapshot.receivable)}</strong></div>
+        <div class="snapshot-copy"><span>Piutang aktif (belum lunas)</span><strong>${formatRp(snapshot.receivable)}</strong></div>
       </div>
     </div>
   </section>`;
@@ -4108,6 +4111,7 @@ function renderAiFields() {
   const ai = ensureAiDraft();
   if (!wrap) return;
   wrap.innerHTML = aiFieldsHTML(ai);
+  if (window.MyWalletSelects) window.MyWalletSelects.enhance(wrap);
   renderAiTestResult();
 }
 function renderAiTestResult() {
@@ -4214,7 +4218,10 @@ function renderSettingsPage() {
       <section class="card about-card" aria-label="Tentang MyWallet">
         ${brandMark()}
         <div class="about-text"><strong>MyWallet</strong><span>Keuangan, lebih rapi. PWA offline-first untuk pemasukan, pengeluaran, utang, dan piutang.</span></div>
-        <span class="about-version">v${APP_VERSION}</span>
+        <div class="about-meta">
+          <span class="about-version">v${APP_VERSION}</span>
+          <a class="about-portfolio" href="https://www.blognodata.my.id/" target="_blank" rel="noopener noreferrer">Portfolio · blognodata.my.id ${icon('external-link')}</a>
+        </div>
       </section>
       <p class="foot-note">Dibuat untuk dipakai sehari-hari · Data tersimpan lokal di perangkatmu · Tidak ada pelacakan atau iklan.</p>
     </div>
@@ -4504,7 +4511,10 @@ function openTxModal(opts = {}) {
 }
 function refreshTxFormBody() {
   const wrap = document.getElementById('tx-form-body');
-  if (wrap) wrap.innerHTML = txFormBodyHTML();
+  if (wrap) {
+    wrap.innerHTML = txFormBodyHTML();
+    if (window.MyWalletSelects) window.MyWalletSelects.enhance(wrap);
+  }
 }
 
 function setFormType(type) {
