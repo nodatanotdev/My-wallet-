@@ -1,8 +1,8 @@
 # MyWallet
 
-MyWallet adalah PWA pencatat keuangan pribadi berbahasa Indonesia: pemasukan, pengeluaran, utang, piutang, Smart Input, laporan, ekspor/impor, dan penyimpanan offline di perangkat.
+MyWallet membantu Anda mencatat keuangan pribadi dengan bahasa sehari-hari. Cukup tulis transaksi seperti “beli nasi 15rb” atau “bayar utang ke Budi 100rb”; MyWallet akan membantu mencatat pemasukan, pengeluaran, utang, dan piutang.
 
-Aplikasi ini memakai parser lokal untuk memahami transaksi Bahasa Indonesia, termasuk utang/piutang dan pelunasan, tanpa mengirim data ke server. Pengaturan Data & Cadangan juga mendukung impor spreadsheet XLSX/XLS secara lokal melalui SheetJS, sementara cadangan dan ekspor JSON/CSV tetap tersedia.
+Aplikasi ini dapat digunakan offline, menampilkan ringkasan keuangan dalam satu tempat, serta membantu Anda menyimpan cadangan dan memindahkan data dengan mudah.
 
 ## Menjalankan lokal
 
@@ -15,11 +15,11 @@ python3 -m http.server 8000
 
 Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/HTTPS yang didukung browser.
 
-## Parser lokal dan impor spreadsheet
+## Detail teknis: parser dan spreadsheet
 
 - `source/local-parser.js` adalah parser bahasa Indonesia yang sepenuhnya lokal. Hasilnya memakai schema parser baru (`new/settlement`, `person`, `wallet/payment_method`), lalu diadaptasi ke schema transaksi internal MyWallet tanpa mengubah cadangan lama.
 - Nominal mendukung format titik/koma, `rb/ribu/k`, `jt/juta`, serta slang `goceng`, `ceban`, `noban`, `gocap`, dan `cepek`. Nominal yang tidak terbaca tidak diisi angka secara otomatis.
-- Pengaturan → Data & Cadangan menerima JSON, CSV, dan XLSX/XLS. Impor spreadsheet dibaca dengan SheetJS yang di-vendor di `source/vendor/`; JSON/CSV dan ekspornya tetap didukung. Berkas tidak diunggah ke server.
+- Pengaturan → Data & Cadangan dapat mengekspor JSON, CSV, dan XLSX, serta mengimpor JSON, CSV, XLSX/XLS. Impor spreadsheet dibaca dengan SheetJS yang di-vendor di `source/vendor/`; impor CSV mendukung header Indonesia dan delimiter koma/titik koma. Berkas tidak diunggah ke server.
 
 ## Menjalankan test
 

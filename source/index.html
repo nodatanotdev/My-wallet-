@@ -1696,7 +1696,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <script src="./motion.js?v=20261227-27"></script>
 <script src="./selects.js?v=20261227-27"></script>
 <script src="./local-parser.js?v=20261227-28"></script>
-<script src="./xlsx-import.js?v=20261227-28"></script>
+<script src="./xlsx-import.js?v=20261227-29"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -4371,6 +4371,7 @@ function renderSettingsPage() {
         <div class="data-actions">
           <button type="button" class="btn btn-ghost" data-action="export-json">${icon('file-text')} Ekspor JSON</button>
           <button type="button" class="btn btn-ghost" data-action="export-csv">${icon('file-spreadsheet')} Ekspor CSV</button>
+          <button type="button" class="btn btn-ghost" data-action="export-xlsx">${icon('file-spreadsheet')} Ekspor XLSX</button>
           <button type="button" class="btn btn-ghost" data-action="import-trigger">${icon('upload')} Impor File</button>
           <button type="button" class="btn btn-ghost" data-action="load-sample">${icon('sparkles')} Muat Data Contoh</button>
         </div>
@@ -4381,7 +4382,7 @@ function renderSettingsPage() {
         </button>
         <input type="file" id="import-file" class="sr-only" accept=".json,.csv,.xlsx,.xls,.xlsm,.xlsb,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" data-change="import-file" aria-label="Pilih berkas JSON, CSV, atau XLSX untuk diimpor" tabindex="-1">
         <div id="import-status" class="import-status" role="status" aria-live="polite" hidden></div>
-        <div class="field-hint" style="margin-top:9px">Format yang didukung: cadangan JSON dari MyWallet, CSV, dan spreadsheet XLSX/XLS dengan kolom <code>type/tipe</code> dan <code>amount/nominal</code>; kolom opsional <code>category, note, party, status, dueDate, createdAt, settledAt, accountType, accountName</code>. Data dengan ID yang sama akan diperbarui; API key tidak pernah ikut diekspor atau ditimpa.</div>
+        <div class="field-hint" style="margin-top:9px">Ekspor tersedia dalam JSON, CSV, dan XLSX. Impor menerima cadangan JSON MyWallet, CSV, serta spreadsheet XLSX/XLS dengan kolom <code>type/tipe</code> dan <code>amount/nominal</code>; kolom opsional <code>category, note, party, status, dueDate, createdAt, settledAt, accountType, accountName</code>. Data dengan ID yang sama akan diperbarui; API key tidak pernah ikut diekspor atau ditimpa.</div>
         <div class="danger-zone">
           <p><strong>Hapus semua data transaksi?</strong> Tindakan ini mengosongkan seluruh catatan di perangkat. Ekspor cadangan terlebih dahulu bila perlu. Pengaturan dan API key tidak ikut terhapus.</p>
           <button type="button" class="btn btn-danger-soft btn-sm" data-action="clear-data" ${count ? '' : 'disabled'}>${icon('trash')} Hapus Semua Data</button>
@@ -5490,13 +5491,35 @@ function csvCell(value) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportCSV() {
-  const cols = ['id', 'type', 'category', 'amount', 'note', 'party', 'status', 'dueDate', 'createdAt', 'settledAt', 'accountType', 'accountName'];
+  const cols = window.MyWalletXlsxImport && Array.isArray(window.MyWalletXlsxImport.EXPORT_COLUMNS)
+    ? window.MyWalletXlsxImport.EXPORT_COLUMNS
+    : ['id', 'type', 'category', 'amount', 'note', 'party', 'status', 'dueDate', 'createdAt', 'settledAt', 'accountType', 'accountName'];
   const rows = [cols.join(',')];
   sortTxDesc(state.transactions).forEach((tx) => {
     rows.push(cols.map((col) => csvCell(tx[col])).join(','));
   });
   downloadBlob(`mywallet-transaksi-${toDateKey(new Date())}.csv`, '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8');
   showToast(`CSV berisi ${state.transactions.length} transaksi diunduh.`);
+}
+
+async function exportXLSX() {
+  try {
+    const XLSX = await loadXlsxLibrary();
+    const helper = window.MyWalletXlsxImport;
+    if (!helper || typeof helper.transactionsToWorkbook !== 'function') {
+      throw new Error('Modul ekspor XLSX belum tersedia.');
+    }
+    const workbook = helper.transactionsToWorkbook(sortTxDesc(state.transactions), XLSX);
+    const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array', compression: true });
+    downloadBlob(
+      `mywallet-transaksi-${toDateKey(new Date())}.xlsx`,
+      bytes,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    showToast(`XLSX berisi ${state.transactions.length} transaksi diunduh.`);
+  } catch (err) {
+    showToast(err.message || 'Gagal mengekspor XLSX.', { type: 'error', duration: 5000 });
+  }
 }
 
 /* ---------- Import ---------- */
@@ -5551,7 +5574,7 @@ function parseCsvAmount(raw) {
   if (!Number.isFinite(value)) return NaN;
   return neg ? -value : value;
 }
-function csvToTransactions(text) {
+function legacyCsvToTransactions(text) {
   const rows = parseCSV(text);
   if (rows.length < 2) throw new Error('CSV kosong atau hanya berisi judul kolom.');
   const header = rows[0].map((h) => String(h).trim().toLowerCase());
@@ -5564,7 +5587,7 @@ function csvToTransactions(text) {
     const get = (name) => { const j = idx(name); return j >= 0 && j < r.length ? r[j].trim() : ''; };
     const tx = sanitizeTx({
       id: get('id') || undefined, type: get('type').toLowerCase(), category: get('category'),
-      amount: parseCsvAmount(get('amount')), note: get('note'), party: get('party'),
+      amount: parseImportAmount(get('amount')), note: get('note'), party: get('party'),
       accountType: get('accounttype') || get('account_type') || get('paymentmethod') || get('payment_method'),
       accountName: get('accountname') || get('account_name') || get('bankname') || get('bank_name'),
       account: get('account'),
@@ -5576,6 +5599,17 @@ function csvToTransactions(text) {
   }
   return out;
 }
+function csvToTransactions(text, options = {}) {
+  const helper = typeof window !== 'undefined' ? window.MyWalletXlsxImport : null;
+  if (!helper || typeof helper.delimitedToRawTransactions !== 'function') {
+    const txs = legacyCsvToTransactions(text);
+    return options.withReport ? { txs, invalid: [] } : txs;
+  }
+  const entries = helper.delimitedToRawTransactions(text);
+  const result = importEntriesToTransactions(entries);
+  return options.withReport ? result : result.txs;
+}
+
 let xlsxLibraryPromise = null;
 function loadXlsxLibrary() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -5669,12 +5703,7 @@ function importDateKey(value) {
   return date ? toDateKey(new Date(date)) : null;
 }
 
-async function xlsxBufferToTransactions(buffer, filename) {
-  const helper = window.MyWalletXlsxImport;
-  if (!helper) throw new Error('Modul impor XLSX belum tersedia.');
-  const XLSX = await loadXlsxLibrary();
-  const workbook = helper.readWorkbook(buffer, XLSX);
-  const entries = helper.workbookToRawTransactions(workbook, XLSX);
+function importEntriesToTransactions(entries) {
   const txs = [];
   const invalid = [];
   for (const entry of entries) {
@@ -5702,15 +5731,26 @@ async function xlsxBufferToTransactions(buffer, filename) {
       status: raw.status || null,
       dueDate: importDateKey(raw.dueDate),
       createdAt: importDateValue(raw.createdAt),
-      settledAt: importDateValue(raw.settledAt)
+      settledAt: importDateValue(raw.settledAt),
+      updatedAt: importDateValue(raw.updatedAt)
     });
     if (!tx) invalid.push({ rowNumber: entry.rowNumber, message: 'data transaksi tidak valid' });
     else txs.push(tx);
   }
-  return { txs: normalizeImported(txs), invalid, filename: String(filename || '') };
+  return { txs: normalizeImported(txs), invalid };
 }
 
-function parseImportText(text, filename) {
+async function xlsxBufferToTransactions(buffer, filename) {
+  const helper = window.MyWalletXlsxImport;
+  if (!helper) throw new Error('Modul impor XLSX belum tersedia.');
+  const XLSX = await loadXlsxLibrary();
+  const workbook = helper.readWorkbook(buffer, XLSX);
+  const entries = helper.workbookToRawTransactions(workbook, XLSX);
+  const result = importEntriesToTransactions(entries);
+  return { ...result, filename: String(filename || '') };
+}
+
+function parseImportText(text, filename, options = {}) {
   const name = String(filename || '').toLowerCase();
   const trimmed = String(text || '').trim();
   if (!trimmed) throw new Error('Berkas kosong.');
@@ -5724,9 +5764,9 @@ function parseImportText(text, filename) {
     }
     if (parsed.app && parsed.app !== 'MyWallet' && parsed.app !== 'RapiUang') throw new Error('Berkas JSON bukan cadangan MyWallet.');
     const txs = normalizeImported(parsed.transactions);
-    return txs;
+    return options.withReport ? { txs, invalid: [] } : txs;
   }
-  return csvToTransactions(trimmed);
+  return csvToTransactions(trimmed, options);
 }
 function applyImport(txs) {
   const existingIndex = new Map(state.transactions.map((t, i) => [t.id, i]));
@@ -5769,7 +5809,9 @@ async function handleImportFile(file) {
     } else {
       setImportStatus(`Membaca ${file.name}…`, 'loading');
       const text = await file.text();
-      txs = parseImportText(text, file.name);
+      const result = parseImportText(text, file.name, { withReport: true });
+      txs = Array.isArray(result) ? result : result.txs;
+      invalid = Array.isArray(result) ? [] : result.invalid;
     }
   } catch (err) {
     const message = err.message || 'Berkas tidak dapat diimpor.';
@@ -6003,6 +6045,7 @@ function handleAction(action, el) {
     case 'ai-test': testAIConnectionFromForm(); break;
     case 'export-json': exportJSON(); break;
     case 'export-csv': exportCSV(); break;
+    case 'export-xlsx': exportXLSX(); break;
     case 'import-trigger': { const inp = document.getElementById('import-file'); if (inp) inp.click(); break; }
     case 'load-sample': loadSampleData(false); break;
     case 'clear-data': clearAllData(); break;
