@@ -1,8 +1,8 @@
 # MyWallet
 
-MyWallet adalah PWA pencatat keuangan pribadi berbahasa Indonesia: pemasukan, pengeluaran, utang, piutang, Smart Input, laporan, ekspor/impor, dan penyimpanan offline di perangkat.
-
-Aplikasi ini memakai parser lokal untuk memahami transaksi Bahasa Indonesia, termasuk utang/piutang dan pelunasan, tanpa mengirim data ke server. Pengaturan Data & Cadangan juga mendukung impor spreadsheet XLSX/XLS secara lokal melalui SheetJS, sementara cadangan dan ekspor JSON/CSV tetap tersedia.
+MyWallet adalah APK/WEB (PWA) yang berguna untuk pencatat keuangan pribadi berbahasa Indonesia: pemasukan, pengeluaran, utang, piutang, Smart Input, laporan, ekspor/impor Ke Excell, dan penyimpanan local  offline di perangkat.
+ 
+Aplikasi ini memakai agent ai lokal untuk memahami transaksi Bahasa Indonesia, termasuk utang/piutang dan pelunasan, tanpa mengirim data ke server. Pengaturan Data & Cadangan juga mendukung impor spreadsheet XLSX/XLS secara lokal melalui SheetJS, sementara cadangan dan ekspor JSON/CSV tetap tersedia.
 
 ## Menjalankan lokal
 
@@ -15,9 +15,9 @@ python3 -m http.server 8000
 
 Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/HTTPS yang didukung browser.
 
-## Parser lokal dan impor spreadsheet
+## Ai lokal dan impor spreadsheets Excell
 
-- `source/local-parser.js` adalah parser bahasa Indonesia yang sepenuhnya lokal. Hasilnya memakai schema parser baru (`new/settlement`, `person`, `wallet/payment_method`), lalu diadaptasi ke schema transaksi internal MyWallet tanpa mengubah cadangan lama.
+- `source/local-parser.js` adalah ai lokal bahasa Indonesia yang sepenuhnya lokal. Hasilnya memakai schema parser baru (`new/settlement`, `person`, `wallet/payment_method`), lalu diadaptasi ke schema transaksi internal MyWallet tanpa mengubah cadangan lama.
 - Nominal mendukung format titik/koma, `rb/ribu/k`, `jt/juta`, serta slang `goceng`, `ceban`, `noban`, `gocap`, dan `cepek`. Nominal yang tidak terbaca tidak diisi angka secara otomatis.
 - Pengaturan → Data & Cadangan menerima JSON, CSV, dan XLSX/XLS. Impor spreadsheet dibaca dengan SheetJS yang di-vendor di `source/vendor/`; JSON/CSV dan ekspornya tetap didukung. Berkas tidak diunggah ke server.
 
