@@ -202,6 +202,9 @@
     }
     if (isAboutRequest(text)) return { kind: 'chat', engine: 'local', text: ABOUT_TEXT };
     if (isHelpRequest(text)) return { kind: 'chat', engine: 'local', text: HELP_TEXT };
+    // Advice-seeking questions stay chat even when the local parser recognizes
+    // a finance verb; only an explicit transaction request may create a preview.
+    if (isGeneralFinanceQuestion(text)) return { kind: 'chat', engine: 'local', text: HELP_TEXT };
 
     if (typeof options.parseTransaction === 'function') {
       try {
@@ -283,6 +286,119 @@ Aturan transaksi:
 Untuk pertanyaan finansial umum seperti cara menabung, anggaran, bunga, atau mengelola uang, sapaan, saran, dan percakapan bebas, balas teks bahasa Indonesia biasa tanpa JSON. Jangan mengubah pertanyaan finansial umum menjadi transaksi. Jangan mengirim atau meminta API key, password, PIN, atau data sensitif lainnya. Jika informasi transaksi tidak jelas, tanyakan detail yang dibutuhkan tanpa menyimpulkan angka.`;
   }
 
+  /* Floating-window geometry is pure so Android/PC drag and resize behavior
+   * can be regression-tested without a browser. All rectangles use CSS pixels
+   * relative to the layout viewport; visualViewport offsets are supplied by
+   * the caller when the on-screen keyboard is open. */
+  function layoutNumber(value, fallback = 0) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  }
+
+  function normalizeAssistantViewport(viewport) {
+    const source = viewport || {};
+    return {
+      left: layoutNumber(source.left, 0),
+      top: layoutNumber(source.top, 0),
+      width: Math.max(1, layoutNumber(source.width, 360)),
+      height: Math.max(1, layoutNumber(source.height, 640))
+    };
+  }
+
+  function assistantLayoutMargin(viewport, requested) {
+    return Math.max(0, Math.min(layoutNumber(requested, 12), viewport.width / 4, viewport.height / 4));
+  }
+
+  function clampAssistantRect(rect, viewport, options = {}) {
+    const v = normalizeAssistantViewport(viewport);
+    const source = rect || {};
+    const margin = assistantLayoutMargin(v, options.margin);
+    const maxWidth = Math.max(1, v.width - margin * 2);
+    const maxHeight = Math.max(1, v.height - margin * 2);
+    const minWidth = Math.min(Math.max(1, layoutNumber(options.minWidth, 280)), maxWidth);
+    const minHeight = Math.min(Math.max(1, layoutNumber(options.minHeight, 320)), maxHeight);
+    const width = Math.min(maxWidth, Math.max(minWidth, layoutNumber(source.width, minWidth)));
+    const height = Math.min(maxHeight, Math.max(minHeight, layoutNumber(source.height, minHeight)));
+    const leftMin = v.left + margin;
+    const topMin = v.top + margin;
+    const leftMax = Math.max(leftMin, v.left + v.width - width - margin);
+    const topMax = Math.max(topMin, v.top + v.height - height - margin);
+    return {
+      left: Math.min(leftMax, Math.max(leftMin, layoutNumber(source.left, leftMin))),
+      top: Math.min(topMax, Math.max(topMin, layoutNumber(source.top, topMin))),
+      width,
+      height
+    };
+  }
+
+  function defaultAssistantPanelRect(viewport, maximized = false) {
+    const v = normalizeAssistantViewport(viewport);
+    const margin = maximized ? 8 : (v.width >= 900 ? 24 : 12);
+    if (maximized) {
+      return clampAssistantRect({
+        left: v.left + margin, top: v.top + margin,
+        width: v.width - margin * 2, height: v.height - margin * 2
+      }, v, { margin, minWidth: 1, minHeight: 1 });
+    }
+    const desktop = v.width >= 900;
+    const width = Math.min(desktop ? 560 : 420, Math.max(1, v.width - margin * 2));
+    const height = Math.min(desktop ? 620 : 560, Math.max(1, v.height - margin * 2));
+    return clampAssistantRect({
+      left: v.left + v.width - width - margin,
+      top: v.top + v.height - height - margin,
+      width,
+      height
+    }, v, { margin, minWidth: 280, minHeight: 320 });
+  }
+
+  function moveAssistantRect(rect, dx, dy, viewport, options = {}) {
+    const v = normalizeAssistantViewport(viewport);
+    const origin = rect || {};
+    return clampAssistantRect({
+      left: layoutNumber(origin.left, v.left) + layoutNumber(dx),
+      top: layoutNumber(origin.top, v.top) + layoutNumber(dy),
+      width: origin.width,
+      height: origin.height
+    }, v, options);
+  }
+
+  function resizeAssistantRect(rect, dx, dy, viewport, options = {}) {
+    const v = normalizeAssistantViewport(viewport);
+    const margin = assistantLayoutMargin(v, options.margin);
+    const origin = rect || {};
+    const base = clampAssistantRect({
+      left: origin.left,
+      top: origin.top,
+      width: layoutNumber(origin.width, Math.min(420, v.width - margin * 2)),
+      height: layoutNumber(origin.height, Math.min(560, v.height - margin * 2))
+    }, v, { margin, minWidth: 1, minHeight: 1 });
+    const deltaX = layoutNumber(dx);
+    const deltaY = layoutNumber(dy);
+    if (options.corner === 'top-left') {
+      const anchored = clampAssistantRect(base, v, {
+        margin,
+        minWidth: Math.max(1, layoutNumber(options.minWidth, 280)),
+        minHeight: Math.max(1, layoutNumber(options.minHeight, 320))
+      });
+      const right = anchored.left + anchored.width;
+      const bottom = anchored.top + anchored.height;
+      const minWidth = Math.min(Math.max(1, layoutNumber(options.minWidth, 280)), right - (v.left + margin));
+      const minHeight = Math.min(Math.max(1, layoutNumber(options.minHeight, 320)), bottom - (v.top + margin));
+      const left = Math.min(right - minWidth, Math.max(v.left + margin, anchored.left + deltaX));
+      const top = Math.min(bottom - minHeight, Math.max(v.top + margin, anchored.top + deltaY));
+      return { left, top, width: right - left, height: bottom - top };
+    }
+    const maxWidth = Math.max(1, v.left + v.width - margin - base.left);
+    const maxHeight = Math.max(1, v.top + v.height - margin - base.top);
+    const minWidth = Math.min(Math.max(1, layoutNumber(options.minWidth, 280)), maxWidth);
+    const minHeight = Math.min(Math.max(1, layoutNumber(options.minHeight, 320)), maxHeight);
+    return {
+      ...base,
+      width: Math.min(maxWidth, Math.max(minWidth, base.width + deltaX)),
+      height: Math.min(maxHeight, Math.max(minHeight, base.height + deltaY))
+    };
+  }
+
   return {
     ASSISTANT_NAME,
     KEY_REQUIRED_TEXT,
@@ -301,6 +417,11 @@ Untuk pertanyaan finansial umum seperti cara menabung, anggaran, bunga, atau men
     isCancel,
     isProviderConfigured,
     redactSecret,
+    normalizeAssistantViewport,
+    clampAssistantRect,
+    defaultAssistantPanelRect,
+    moveAssistantRect,
+    resizeAssistantRect,
     summarizeTransactions,
     summaryText,
     localReply,

@@ -42,8 +42,8 @@
   function ensureEditorVisible(state) {
     const editor = state.editor;
     if (!editor || !editor.isConnected) return;
-    // The assistant is a fixed panel; its keyboard-open CSS owns positioning.
-    // Other fixed/inline editors retain the existing Smart Input behavior.
+    // The assistant floating panel is positioned by index.html from the same
+    // visualViewport metrics. Other fixed/inline editors retain Smart Input behavior.
     if (editor.id === 'ai-assistant-input' || editor.id !== 'smart-text') return;
     const editorRect = editor.getBoundingClientRect();
     const shell = editor.closest('.smart-input-shell, .smart-input-wrap');

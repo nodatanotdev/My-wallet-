@@ -1607,7 +1607,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-31">
+  <link rel="stylesheet" href="./design.css?v=20261227-34">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1630,6 +1630,11 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
   <symbol id="i-arrow-down-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></symbol>
   <symbol id="i-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></symbol>
   <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M19 17v4"/><path d="M17 19h4"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="10" rx="2"/><path d="M2 14h2M20 14h2M9 14v2M15 14v2"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
+  <symbol id="i-resize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 19 14-14M9 5h10v10M5 9v10h10"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></symbol>
   <symbol id="i-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
@@ -1693,11 +1698,11 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 <noscript><div class="noscript-note">MyWallet membutuhkan JavaScript untuk menyimpan dan menampilkan data keuanganmu.</div></noscript>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
-<script src="./viewport.js?v=20261227-31"></script>
+<script src="./viewport.js?v=20261227-34"></script>
 <script src="./motion.js?v=20261227-27"></script>
 <script src="./selects.js?v=20261227-27"></script>
 <script src="./local-parser.js?v=20261227-28"></script>
-<script src="./ai-assistant.js?v=20261227-31"></script>
+<script src="./ai-assistant.js?v=20261227-34"></script>
 <script src="./xlsx-import.js?v=20261227-29"></script>
 <script>
 /* ============================================================
@@ -1950,7 +1955,8 @@ const state = {
   },
   aiAssistant: {
     open: false, messages: [], input: '', loading: false, pending: null, error: '',
-    listening: false, editing: false, editDraft: null, position: null
+    listening: false, editing: false, editDraft: null, position: null, bubbleSize: 56,
+    panelRect: null, panelBeforeMaximize: null, maximized: false
   },
   history: { search: '', type: 'all', period: 'all', category: 'all', status: 'all', account: 'all', limit: 25 },
   report: { monthKey: monthKeyOf(nowInitial), kind: 'expense', account: 'all' },
@@ -3280,9 +3286,28 @@ function assistantProviderLabel() {
 function assistantMessageHTML(message) {
   const isUser = message.role === 'user';
   return `<div class="ai-assistant-message is-${isUser ? 'user' : 'assistant'}">
-    <span class="ai-assistant-message-label">${isUser ? 'Pertanyaanmu' : 'AI Money Asistent'}</span>
+    <span class="ai-assistant-message-label">${isUser ? 'Pertanyaan' : 'Jawaban'}</span>
     <div class="ai-assistant-message-text">${esc(message.text)}</div>
   </div>`;
+}
+function assistantConversationHTML(messages) {
+  const exchanges = [];
+  let current = null;
+  (Array.isArray(messages) ? messages : []).forEach((message) => {
+    if (message.role === 'user') {
+      if (current) exchanges.push(current);
+      current = { question: message, answers: [] };
+    } else if (current) {
+      current.answers.push(message);
+    } else {
+      exchanges.push({ question: null, answers: [message] });
+    }
+  });
+  if (current) exchanges.push(current);
+  return exchanges.map((exchange) => `<div class="ai-assistant-exchange ${exchange.question ? '' : 'is-welcome'}">
+    ${exchange.question ? `<div class="ai-assistant-question">${assistantMessageHTML(exchange.question)}</div>` : ''}
+    <div class="ai-assistant-exchange-answers">${exchange.answers.map(assistantMessageHTML).join('')}</div>
+  </div>`).join('');
 }
 function assistantPushMessage(role, text) {
   const s = state.aiAssistant;
@@ -3430,6 +3455,8 @@ function startAssistantEdit() {
   s.editDraft = { ...s.pending.preview };
   renderAssistant();
   requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (active && active.closest && active.closest('.ai-assistant-edit')) return;
     const select = document.querySelector('[data-ai-edit="type"]');
     if (select) { try { select.focus({ preventScroll: true }); } catch (error) { select.focus(); } }
   });
@@ -3508,8 +3535,6 @@ function assistantPanelHTML() {
   const s = state.aiAssistant;
   const messages = ensureAssistantMessages();
   const api = assistantApi();
-  const questions = messages.filter((message) => message.role === 'user').map(assistantMessageHTML).join('');
-  const answers = messages.filter((message) => message.role !== 'user').map(assistantMessageHTML).join('');
   const suggestions = [
     ['Cara menabung yang sederhana?', 'Cara menabung'],
     ['gw abis jajan 20.000', 'gw abis jajan 20.000'],
@@ -3520,42 +3545,38 @@ function assistantPanelHTML() {
     ${icon('key')}<div><strong>API key diperlukan</strong><p>${esc(api ? api.KEY_REQUIRED_TEXT : 'Masukkan API key AI dahulu sebelum mulai chat.')}</p></div>
     <button type="button" class="btn btn-ghost btn-sm" data-action="ai-assistant-settings">Buka Pengaturan AI</button>
   </div>` : '';
-  return `<section class="ai-assistant-panel" id="ai-assistant-panel" role="dialog" aria-modal="false" aria-labelledby="ai-assistant-title" aria-busy="${s.loading ? 'true' : 'false'}">
-    <header class="ai-assistant-head">
-      <span class="ai-assistant-head-icon">${icon('sparkles')}</span>
+  const maximized = !!s.maximized;
+  return `<section class="ai-assistant-panel ${maximized ? 'is-maximized' : ''}" id="ai-assistant-panel" role="dialog" aria-modal="false" aria-labelledby="ai-assistant-title" aria-busy="${s.loading ? 'true' : 'false'}" data-maximized="${maximized}" style="${assistantPanelStyle()}">
+    <header class="ai-assistant-head" data-assistant-drag-handle tabindex="0" aria-label="Geser panel AI Money Asistent. Gunakan tombol panah saat header difokus." title="Geser header untuk memindahkan panel">
       <div class="ai-assistant-head-copy"><h2 id="ai-assistant-title">AI Money Asistent</h2><p>${esc(assistantProviderLabel())}</p></div>
-      <button type="button" class="icon-btn ai-assistant-close" data-action="ai-assistant-close" aria-label="Tutup AI Money Asistent" title="Tutup">${icon('x')}</button>
+      <div class="ai-assistant-head-actions">
+        <button type="button" class="icon-btn ai-assistant-window-btn" data-action="ai-assistant-minimize" aria-label="Kecilkan AI Money Asistent ke bubble" title="Kecilkan">${icon('minus')}</button>
+        <button type="button" class="icon-btn ai-assistant-window-btn" data-action="ai-assistant-maximize" aria-label="${maximized ? 'Pulihkan ukuran panel AI Money Asistent' : 'Perbesar panel AI Money Asistent'}" aria-pressed="${maximized}" title="${maximized ? 'Pulihkan ukuran' : 'Perbesar panel'}">${icon(maximized ? 'restore' : 'maximize')}</button>
+      </div>
     </header>
     ${keyNotice}
     ${s.error ? `<div class="ai-assistant-error" role="alert">${icon('alert-circle')}<span>${esc(s.error)}</span></div>` : ''}
-    <div class="ai-assistant-split">
-      <section class="ai-assistant-questions" aria-labelledby="ai-assistant-questions-title">
-        <div class="ai-assistant-column-head"><h3 id="ai-assistant-questions-title">Pertanyaan</h3><span>Tanya finance atau catat</span></div>
-        <div class="ai-assistant-question-list" role="log" aria-live="polite" aria-relevant="additions text">
-          ${questions || '<p class="ai-assistant-column-empty">Belum ada pertanyaan. Tulis atau ucapkan pertanyaanmu di bawah.</p>'}
-        </div>
-        <div class="ai-assistant-suggestions" aria-label="Contoh pertanyaan">${suggestions}</div>
-        <form class="ai-assistant-form" id="ai-assistant-form">
-          <label class="sr-only" for="ai-assistant-input">Pertanyaan atau transaksi untuk AI Money Asistent</label>
-          <textarea id="ai-assistant-input" rows="2" maxlength="1000" placeholder="Tanya finance atau tulis transaksi…" aria-describedby="ai-assistant-input-hint" ${s.loading ? 'disabled' : ''}>${esc(s.input)}</textarea>
-          <div class="ai-assistant-form-actions">
-            <button type="button" class="ai-assistant-mic ${s.listening ? 'is-listening' : ''}" data-action="ai-assistant-mic" aria-label="${s.listening ? 'Hentikan input suara AI Money Asistent' : 'Input suara untuk AI Money Asistent'}" aria-pressed="${s.listening ? 'true' : 'false'}" title="${micSupported ? 'Bicara dengan bahasa Indonesia' : 'Browser ini belum mendukung input suara'}" ${s.loading ? 'disabled' : ''}>${icon(s.listening ? 'square' : 'mic')}</button>
-            <button type="submit" class="ai-assistant-send" aria-label="Kirim pertanyaan ke AI Money Asistent" title="Kirim" ${s.loading ? 'disabled' : ''}>${icon('arrow-up')}</button>
-          </div>
-        </form>
-        ${s.listening ? '<div class="ai-assistant-voice-status" role="status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan pertanyaan atau transaksi.</span></div>' : ''}
-        <p class="ai-assistant-input-hint" id="ai-assistant-input-hint">Enter untuk kirim · Shift+Enter untuk baris baru · Suara memakai bahasa Indonesia.</p>
-      </section>
-      <section class="ai-assistant-answers" aria-labelledby="ai-assistant-answers-title">
-        <div class="ai-assistant-column-head"><h3 id="ai-assistant-answers-title">Jawaban</h3><button type="button" class="ai-assistant-clear" data-action="ai-assistant-clear" aria-label="Hapus percakapan AI Money Asistent" title="Hapus percakapan">${icon('rotate-ccw')}</button></div>
-        <div class="ai-assistant-messages" id="ai-assistant-messages" role="log" aria-live="polite" aria-relevant="additions text">
-          ${answers || '<p class="ai-assistant-column-empty">Jawaban AI Money Asistent akan muncul di sini.</p>'}
-        </div>
-        ${s.loading ? '<div class="ai-assistant-loading" role="status">Menyiapkan jawaban…</div>' : ''}
-        ${s.pending ? assistantPreviewHTML(s.pending) : ''}
-        <div class="ai-assistant-credit"><span>Dibuat oleh <strong>nodatanotdev</strong> untuk MyWallet</span><a href="http://blognodata.my.id" target="_blank" rel="noopener noreferrer">Kunjungi blognodata.my.id ${icon('external-link')}</a></div>
-      </section>
+    <div class="ai-assistant-split" id="ai-assistant-messages" role="log" aria-live="polite" aria-relevant="additions text">
+      ${assistantConversationHTML(messages) || '<p class="ai-assistant-column-empty">Tulis atau ucapkan pertanyaanmu di bawah.</p>'}
+      ${s.pending ? assistantPreviewHTML(s.pending) : ''}
+      ${s.loading ? '<div class="ai-assistant-loading" role="status">Menyiapkan jawaban…</div>' : ''}
     </div>
+    <div class="ai-assistant-compose">
+      <div class="ai-assistant-suggestions" aria-label="Contoh pertanyaan">${suggestions}</div>
+      <form class="ai-assistant-form" id="ai-assistant-form">
+        <label class="sr-only" for="ai-assistant-input">Pertanyaan atau transaksi untuk AI Money Asistent</label>
+        <textarea id="ai-assistant-input" rows="2" maxlength="1000" placeholder="Tanya finance atau tulis transaksi…" aria-describedby="ai-assistant-input-hint" ${s.loading ? 'disabled' : ''}>${esc(s.input)}</textarea>
+        <div class="ai-assistant-form-actions">
+          <button type="button" class="ai-assistant-mic ${s.listening ? 'is-listening' : ''}" data-action="ai-assistant-mic" aria-label="${s.listening ? 'Hentikan input suara AI Money Asistent' : 'Input suara untuk AI Money Asistent'}" aria-pressed="${s.listening ? 'true' : 'false'}" title="${micSupported ? 'Bicara dengan bahasa Indonesia' : 'Browser ini belum mendukung input suara'}" ${s.loading ? 'disabled' : ''}>${icon(s.listening ? 'square' : 'mic')}</button>
+          <button type="submit" class="ai-assistant-send" aria-label="Kirim pertanyaan ke AI Money Asistent" title="Kirim" ${s.loading ? 'disabled' : ''}>${icon('arrow-up')}</button>
+        </div>
+      </form>
+      ${s.listening ? '<div class="ai-assistant-voice-status" role="status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan pertanyaan atau transaksi.</span></div>' : ''}
+      <p class="ai-assistant-input-hint" id="ai-assistant-input-hint">Enter untuk kirim · Shift+Enter untuk baris baru · Suara bahasa Indonesia.</p>
+    </div>
+    <div class="ai-assistant-credit"><span>Dibuat oleh <strong>nodatanotdev</strong></span><a href="http://blognodata.my.id" target="_blank" rel="noopener noreferrer">blognodata.my.id ${icon('external-link')}</a></div>
+    <button type="button" class="ai-assistant-resize ai-assistant-resize-nw" data-assistant-resize data-resize-corner="top-left" tabindex="0" aria-label="Ubah ukuran dari sudut kiri atas. Gunakan tombol panah; Home untuk ukuran default." title="Seret kiri/atas untuk memperbesar">${icon('resize')}</button>
+    <button type="button" class="ai-assistant-resize ai-assistant-resize-se" data-assistant-resize data-resize-corner="bottom-right" tabindex="0" aria-label="Ubah ukuran dari sudut kanan bawah. Gunakan tombol panah; Home untuk ukuran default." title="Seret kanan/bawah untuk memperbesar">${icon('resize')}</button>
   </section>`;
 }
 function syncAssistantSend() {
@@ -3578,107 +3599,234 @@ function focusAssistantInput() {
 let assistantDrag = null;
 let assistantSuppressClickUntil = 0;
 
-function clampAssistantPosition(position, width = 180, height = 52) {
-  const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
-  const margin = 8;
-  const maxLeft = Math.max(margin, viewportWidth - width - margin);
-  const maxTop = Math.max(margin, viewportHeight - height - margin);
+function assistantViewport() {
+  const layoutWidth = window.innerWidth || document.documentElement.clientWidth || 360;
+  const layoutHeight = window.innerHeight || document.documentElement.clientHeight || 640;
+  const viewport = window.visualViewport;
+  const raw = viewport ? {
+    left: viewport.offsetLeft || 0,
+    top: viewport.offsetTop || 0,
+    width: viewport.width || layoutWidth,
+    height: viewport.height || layoutHeight
+  } : { left: 0, top: 0, width: layoutWidth, height: layoutHeight };
+  const api = assistantApi();
+  return api && api.normalizeAssistantViewport ? api.normalizeAssistantViewport(raw) : raw;
+}
+function assistantMargin(viewport) { return viewport.width >= 900 ? 24 : 12; }
+function assistantClampRect(rect, viewport, options = {}) {
+  const api = assistantApi();
+  if (api && api.clampAssistantRect) return api.clampAssistantRect(rect, viewport, options);
+  const margin = Math.max(0, options.margin == null ? 12 : options.margin);
+  const width = Math.max(1, Math.min(viewport.width - margin * 2, Number(rect && rect.width) || 280));
+  const height = Math.max(1, Math.min(viewport.height - margin * 2, Number(rect && rect.height) || 320));
   return {
-    left: Math.min(maxLeft, Math.max(margin, Number(position && position.left) || margin)),
-    top: Math.min(maxTop, Math.max(margin, Number(position && position.top) || margin))
+    left: Math.min(viewport.left + viewport.width - width - margin, Math.max(viewport.left + margin, Number(rect && rect.left) || viewport.left + margin)),
+    top: Math.min(viewport.top + viewport.height - height - margin, Math.max(viewport.top + margin, Number(rect && rect.top) || viewport.top + margin)),
+    width, height
   };
 }
+function assistantDefaultPanelRect(viewport, maximized = false) {
+  const api = assistantApi();
+  if (api && api.defaultAssistantPanelRect) return api.defaultAssistantPanelRect(viewport, maximized);
+  const margin = maximized ? 8 : assistantMargin(viewport);
+  return assistantClampRect({
+    left: viewport.left + margin, top: viewport.top + margin,
+    width: viewport.width - margin * 2, height: viewport.height - margin * 2
+  }, viewport, { margin, minWidth: 1, minHeight: 1 });
+}
+function assistantMovePanelRect(rect, dx, dy, viewport) {
+  const api = assistantApi();
+  const options = { margin: assistantMargin(viewport), minWidth: 280, minHeight: 320 };
+  if (api && api.moveAssistantRect) return api.moveAssistantRect(rect, dx, dy, viewport, options);
+  return assistantClampRect({ ...rect, left: rect.left + dx, top: rect.top + dy }, viewport, options);
+}
+function assistantResizePanelRect(rect, dx, dy, viewport, options = {}) {
+  const api = assistantApi();
+  const settings = { margin: assistantMargin(viewport), minWidth: 280, minHeight: 320, ...options };
+  if (api && api.resizeAssistantRect) return api.resizeAssistantRect(rect, dx, dy, viewport, settings);
+  return assistantClampRect({ ...rect, width: rect.width + dx, height: rect.height + dy }, viewport, settings);
+}
+
+function assistantBubbleSize() {
+  const value = Number(state.aiAssistant.bubbleSize);
+  return Math.round(Math.max(40, Math.min(96, Number.isFinite(value) ? value : 56)));
+}
+function clampAssistantPosition(position, width = 56, height = 56) {
+  const viewport = assistantViewport();
+  const next = assistantClampRect({ ...position, width, height }, viewport, { margin: 8, minWidth: width, minHeight: height });
+  return { left: next.left, top: next.top };
+}
 function assistantBubbleStyle() {
+  const size = assistantBubbleSize();
+  const dimensions = `width:${size}px;height:${size}px;min-width:${size}px;min-height:${size}px;`;
   const position = state.aiAssistant.position;
-  if (!position) return '';
-  return `left:${position.left}px;top:${position.top}px;right:auto;bottom:auto;`;
+  if (!position) return dimensions;
+  const next = clampAssistantPosition(position, size, size);
+  return `${dimensions}left:${next.left}px;top:${next.top}px;right:auto;bottom:auto;`;
+}
+function assistantPanelStyle() {
+  const rect = state.aiAssistant.panelRect;
+  if (!rect) return '';
+  return `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;right:auto;bottom:auto;max-width:none;max-height:none;`;
+}
+function writeAssistantPanelRect(rect) {
+  const panel = document.getElementById('ai-assistant-panel');
+  if (!panel) return;
+  panel.style.left = `${rect.left}px`;
+  panel.style.top = `${rect.top}px`;
+  panel.style.width = `${rect.width}px`;
+  panel.style.height = `${rect.height}px`;
+  panel.style.right = 'auto';
+  panel.style.bottom = 'auto';
+  panel.style.maxWidth = 'none';
+  panel.style.maxHeight = 'none';
+  const maximized = !!state.aiAssistant.maximized;
+  panel.classList.toggle('is-maximized', maximized);
+  panel.dataset.maximized = maximized ? 'true' : 'false';
+  const maximizeButton = panel.querySelector('[data-action="ai-assistant-maximize"]');
+  if (maximizeButton) {
+    maximizeButton.innerHTML = icon(maximized ? 'restore' : 'maximize');
+    maximizeButton.setAttribute('aria-pressed', maximized ? 'true' : 'false');
+    maximizeButton.setAttribute('aria-label', maximized ? 'Pulihkan ukuran panel AI Money Asistent' : 'Perbesar panel AI Money Asistent');
+    maximizeButton.title = maximized ? 'Pulihkan ukuran' : 'Perbesar panel';
+  }
 }
 function positionAssistantPanel() {
   const panel = document.getElementById('ai-assistant-panel');
-  const bubble = document.querySelector('.ai-assistant-bubble');
-  if (!panel || !bubble) return;
-  if (!state.aiAssistant.position || document.documentElement.classList.contains('keyboard-open')) {
-    panel.style.left = '';
-    panel.style.top = '';
-    panel.style.right = '';
-    panel.style.bottom = '';
-    panel.style.width = '';
-    panel.style.height = '';
-    panel.style.maxHeight = '';
-    return;
-  }
-  const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
-  const width = Math.min(760, Math.max(240, viewportWidth - 24));
-  const height = Math.min(620, Math.max(220, viewportHeight - 24));
-  const bubbleRect = bubble.getBoundingClientRect();
-  const left = Math.min(Math.max(8, viewportWidth - width - 8), Math.max(8, bubbleRect.left + bubbleRect.width / 2 - width / 2));
-  let top = bubbleRect.top - height - 16;
-  if (top < 8) top = bubbleRect.bottom + 16;
-  top = Math.min(Math.max(8, viewportHeight - height - 8), Math.max(8, top));
-  panel.style.left = `${left}px`;
-  panel.style.top = `${top}px`;
-  panel.style.right = 'auto';
-  panel.style.bottom = 'auto';
-  panel.style.width = `${width}px`;
-  panel.style.height = `${height}px`;
-  panel.style.maxHeight = `${height}px`;
+  if (!panel || !state.aiAssistant.open) return;
+  const s = state.aiAssistant;
+  const viewport = assistantViewport();
+  if (!s.panelRect) s.panelRect = assistantDefaultPanelRect(viewport, false);
+  s.panelRect = s.maximized
+    ? assistantDefaultPanelRect(viewport, true)
+    : assistantClampRect(s.panelRect, viewport, { margin: assistantMargin(viewport), minWidth: 280, minHeight: 320 });
+  writeAssistantPanelRect(s.panelRect);
 }
 function applyAssistantPosition() {
+  const s = state.aiAssistant;
   const bubble = document.querySelector('.ai-assistant-bubble');
-  if (!bubble) return;
-  const position = state.aiAssistant.position;
-  if (!position) {
-    bubble.style.left = '';
-    bubble.style.top = '';
-    bubble.style.right = '';
-    bubble.style.bottom = '';
-  } else {
-    const next = clampAssistantPosition(position, bubble.offsetWidth || 180, bubble.offsetHeight || 52);
-    state.aiAssistant.position = next;
-    bubble.style.left = `${next.left}px`;
-    bubble.style.top = `${next.top}px`;
-    bubble.style.right = 'auto';
-    bubble.style.bottom = 'auto';
+  if (bubble) {
+    const size = assistantBubbleSize();
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+    bubble.style.minWidth = `${size}px`;
+    bubble.style.minHeight = `${size}px`;
+    if (!s.position) {
+      bubble.style.left = '';
+      bubble.style.top = '';
+      bubble.style.right = '';
+      bubble.style.bottom = '';
+    } else {
+      const rect = bubble.getBoundingClientRect();
+      const next = clampAssistantPosition(s.position, rect.width || size, rect.height || size);
+      s.position = next;
+      bubble.style.left = `${next.left}px`;
+      bubble.style.top = `${next.top}px`;
+      bubble.style.right = 'auto';
+      bubble.style.bottom = 'auto';
+    }
   }
   positionAssistantPanel();
 }
 function moveAssistantBubble(left, top) {
-  state.aiAssistant.position = clampAssistantPosition({ left, top });
+  const bubble = document.querySelector('.ai-assistant-bubble');
+  const rect = bubble && bubble.getBoundingClientRect();
+  const next = clampAssistantPosition({ left, top }, (rect && rect.width) || 56, (rect && rect.height) || 56);
+  state.aiAssistant.position = next;
   applyAssistantPosition();
 }
+function assistantPointerTarget(event) {
+  const target = event.target;
+  return target && target.nodeType === 1 ? target : target && target.parentElement;
+}
 function beginAssistantDrag(event) {
-  const bubble = event.target && event.target.closest ? event.target.closest('.ai-assistant-bubble') : null;
-  if (!bubble || (event.button != null && event.button !== 0)) return;
-  const rect = bubble.getBoundingClientRect();
-  assistantDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, moved: false, bubble };
-  bubble.classList.add('is-dragging');
-  if (bubble.setPointerCapture) {
-    try { bubble.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+  if (assistantDrag || event.isPrimary === false || (event.button != null && event.button !== 0)) return;
+  const target = assistantPointerTarget(event);
+  if (!target || !target.closest) return;
+  const bubble = target.closest('.ai-assistant-bubble');
+  const resize = target.closest('[data-assistant-resize]');
+  const header = target.closest('[data-assistant-drag-handle]');
+  let kind = '';
+  let element = null;
+  let rect = null;
+  let corner = 'bottom-right';
+  if (bubble && !state.aiAssistant.open) {
+    kind = 'bubble'; element = bubble; rect = bubble.getBoundingClientRect();
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+    const radius = rect.width / 2;
+    const offsetX = localX - radius;
+    const offsetY = localY - radius;
+    // The lower-right rim resizes the circle; the rest of the bubble moves it.
+    if (offsetX > radius * .35 && offsetY > radius * .35 && Math.hypot(offsetX, offsetY) > radius * .55) kind = 'bubble-resize';
+  } else if (resize && state.aiAssistant.open) {
+    kind = 'resize'; element = resize; corner = resize.dataset.resizeCorner || 'bottom-right'; rect = document.getElementById('ai-assistant-panel').getBoundingClientRect();
+  } else if (header && state.aiAssistant.open && !target.closest('button, a, input, textarea, select')) {
+    kind = 'panel'; element = header; rect = document.getElementById('ai-assistant-panel').getBoundingClientRect();
+  } else return;
+  if (!rect) return;
+  // A manual gesture from a maximized window first restores its previous size.
+  // Otherwise a full-viewport panel could not move and clearing maximized would
+  // leave an inconsistent, seemingly unmaximized full-screen rectangle.
+  if (state.aiAssistant.maximized && state.aiAssistant.panelBeforeMaximize) {
+    rect = { ...state.aiAssistant.panelBeforeMaximize };
+  }
+  assistantDrag = {
+    kind, corner, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+    origin: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+    element, moved: false
+  };
+  element.classList.add(kind === 'bubble' ? 'is-dragging' : 'is-gesturing');
+  const panel = document.getElementById('ai-assistant-panel');
+  if (panel && kind !== 'bubble') panel.classList.add(kind === 'resize' ? 'is-resizing' : 'is-dragging');
+  document.body.classList.add('assistant-gesture-active');
+  if (element.setPointerCapture) {
+    try { element.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
   }
 }
 function moveAssistantDrag(event) {
   if (!assistantDrag || event.pointerId !== assistantDrag.pointerId) return;
   const dx = event.clientX - assistantDrag.startX;
   const dy = event.clientY - assistantDrag.startY;
-  if (!assistantDrag.moved && Math.hypot(dx, dy) < 6) return;
+  if (!assistantDrag.moved && Math.hypot(dx, dy) < 5) return;
   event.preventDefault();
   assistantDrag.moved = true;
-  const bubble = assistantDrag.bubble;
-  const next = clampAssistantPosition({ left: assistantDrag.left + dx, top: assistantDrag.top + dy }, bubble.offsetWidth || 180, bubble.offsetHeight || 52);
-  state.aiAssistant.position = next;
-  bubble.style.left = `${next.left}px`;
-  bubble.style.top = `${next.top}px`;
-  bubble.style.right = 'auto';
-  bubble.style.bottom = 'auto';
-  positionAssistantPanel();
+  const s = state.aiAssistant;
+  const viewport = assistantViewport();
+  if (assistantDrag.kind === 'bubble' || assistantDrag.kind === 'bubble-resize') {
+    const origin = assistantDrag.origin;
+    if (assistantDrag.kind === 'bubble-resize') {
+      const size = Math.max(40, Math.min(96, Math.round(origin.width + Math.max(dx, dy))));
+      s.bubbleSize = size;
+      s.position = clampAssistantPosition({ left: origin.left, top: origin.top }, size, size);
+      applyAssistantPosition();
+      return;
+    }
+    const next = clampAssistantPosition({ left: origin.left + dx, top: origin.top + dy }, origin.width, origin.height);
+    s.position = next;
+    applyAssistantPosition();
+    return;
+  }
+  const origin = assistantDrag.origin;
+  const next = assistantDrag.kind === 'resize'
+    ? assistantResizePanelRect(origin, dx, dy, viewport, { corner: assistantDrag.corner })
+    : assistantMovePanelRect(origin, dx, dy, viewport);
+  s.panelRect = next;
+  s.maximized = false;
+  s.panelBeforeMaximize = null;
+  writeAssistantPanelRect(next);
 }
 function endAssistantDrag(event) {
   if (!assistantDrag || (event.pointerId != null && event.pointerId !== assistantDrag.pointerId)) return;
-  const bubble = assistantDrag.bubble;
-  if (assistantDrag.moved) assistantSuppressClickUntil = Date.now() + 350;
-  bubble.classList.remove('is-dragging');
+  const drag = assistantDrag;
+  if (drag.moved) assistantSuppressClickUntil = Date.now() + 350;
+  drag.element.classList.remove('is-dragging', 'is-gesturing');
+  const panel = document.getElementById('ai-assistant-panel');
+  if (panel) panel.classList.remove('is-dragging', 'is-resizing');
+  document.body.classList.remove('assistant-gesture-active');
+  if (drag.element.releasePointerCapture && event.pointerId != null) {
+    try { drag.element.releasePointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+  }
   assistantDrag = null;
 }
 function nudgeAssistantBubble(key) {
@@ -3690,6 +3838,81 @@ function nudgeAssistantBubble(key) {
   if (!delta) return false;
   moveAssistantBubble(rect.left + delta[0], rect.top + delta[1]);
   return true;
+}
+function resizeAssistantBubbleWithKeyboard(key) {
+  const bubble = document.querySelector('.ai-assistant-bubble');
+  if (!bubble || !['+', '=', '-', '_', 'Home'].includes(key)) return false;
+  const current = assistantBubbleSize();
+  const next = key === 'Home' ? 56 : Math.max(40, Math.min(96, current + (key === '+' || key === '=' ? 8 : -8)));
+  const rect = bubble.getBoundingClientRect();
+  state.aiAssistant.bubbleSize = next;
+  state.aiAssistant.position = clampAssistantPosition({ left: rect.left, top: rect.top }, next, next);
+  applyAssistantPosition();
+  return true;
+}
+function moveAssistantPanelWithKeyboard(key) {
+  const header = document.querySelector('[data-assistant-drag-handle]');
+  const panel = document.getElementById('ai-assistant-panel');
+  if (!header || !panel || !state.aiAssistant.open || key === 'Home') return false;
+  const step = 16;
+  const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key];
+  if (!delta) return false;
+  const s = state.aiAssistant;
+  const rect = s.maximized && s.panelBeforeMaximize ? s.panelBeforeMaximize : panel.getBoundingClientRect();
+  const next = assistantMovePanelRect(rect, delta[0], delta[1], assistantViewport());
+  s.panelRect = next;
+  s.maximized = false;
+  s.panelBeforeMaximize = null;
+  writeAssistantPanelRect(next);
+  return true;
+}
+function resizeAssistantWithKeyboard(key, shiftKey = false, target = document.activeElement) {
+  const handle = target && target.matches && target.matches('[data-assistant-resize]') ? target : null;
+  const panel = document.getElementById('ai-assistant-panel');
+  if (!handle || !panel || !state.aiAssistant.open) return false;
+  const viewport = assistantViewport();
+  if (key === 'Home') {
+    state.aiAssistant.panelRect = assistantDefaultPanelRect(viewport, false);
+    state.aiAssistant.maximized = false;
+    state.aiAssistant.panelBeforeMaximize = null;
+    writeAssistantPanelRect(state.aiAssistant.panelRect);
+    return true;
+  }
+  const step = shiftKey ? 32 : 16;
+  const corner = handle.dataset.resizeCorner || 'bottom-right';
+  const delta = corner === 'top-left'
+    ? { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key]
+    : { ArrowRight: [step, 0], ArrowLeft: [-step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key];
+  if (!delta) return false;
+  const s = state.aiAssistant;
+  const rect = s.maximized && s.panelBeforeMaximize ? s.panelBeforeMaximize : panel.getBoundingClientRect();
+  const next = assistantResizePanelRect(rect, delta[0], delta[1], viewport, { corner });
+  s.panelRect = next;
+  s.maximized = false;
+  s.panelBeforeMaximize = null;
+  writeAssistantPanelRect(next);
+  return true;
+}
+function toggleAssistantMaximize() {
+  const s = state.aiAssistant;
+  if (!s.open) return;
+  const viewport = assistantViewport();
+  const panel = document.getElementById('ai-assistant-panel');
+  if (!s.maximized) {
+    const rect = panel ? panel.getBoundingClientRect() : s.panelRect;
+    if (rect) s.panelBeforeMaximize = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    s.maximized = true;
+    s.panelRect = assistantDefaultPanelRect(viewport, true);
+  } else {
+    s.maximized = false;
+    s.panelRect = s.panelBeforeMaximize || assistantDefaultPanelRect(viewport, false);
+    s.panelBeforeMaximize = null;
+  }
+  renderAssistant();
+  requestAnimationFrame(() => {
+    const button = document.querySelector('[data-action="ai-assistant-maximize"]');
+    if (button) { try { button.focus({ preventScroll: true }); } catch (error) { button.focus(); } }
+  });
 }
 
 function renderAssistant() {
@@ -3705,40 +3928,80 @@ function renderAssistant() {
   ensureAssistantMessages();
   const open = !!s.open;
   const activeElement = document.activeElement;
-  const restoreInput = open && activeElement && activeElement.id === 'ai-assistant-input';
+  const active = activeElement && activeElement.closest && activeElement.closest('#ai-assistant-root') ? activeElement : null;
+  const activeId = active ? active.id : '';
+  const activeEdit = active && active.dataset ? active.dataset.aiEdit || '' : '';
+  const activeAction = active && active.dataset ? active.dataset.action || '' : '';
+  const activeHeader = !!(active && active.matches && active.matches('[data-assistant-drag-handle]'));
+  const activeCorner = active && active.dataset ? active.dataset.resizeCorner || '' : '';
+  const restoreInput = open && activeId === 'ai-assistant-input';
   let selectionStart = null;
   let selectionEnd = null;
-  if (restoreInput) {
-    try { selectionStart = activeElement.selectionStart; selectionEnd = activeElement.selectionEnd; } catch (error) { /* ignore */ }
+  if (active && (restoreInput || activeEdit) && /^(INPUT|TEXTAREA)$/.test(active.tagName)) {
+    try { selectionStart = active.selectionStart; selectionEnd = active.selectionEnd; } catch (error) { /* ignore */ }
   }
-  root.innerHTML = `<button type="button" class="ai-assistant-bubble ${open ? 'is-open' : ''}" data-action="ai-assistant-toggle" style="${assistantBubbleStyle()}" aria-label="${open ? 'Tutup' : 'Buka'} AI Money Asistent. Tarik untuk memindahkan." aria-expanded="${open ? 'true' : 'false'}" aria-controls="ai-assistant-panel" title="Tarik untuk memindahkan · klik untuk ${open ? 'tutup' : 'buka'}">${icon(open ? 'x' : 'sparkles')}<span>AI Money Asistent</span></button>
-    ${open ? assistantPanelHTML() : ''}`;
+  const previousLog = document.getElementById('ai-assistant-messages');
+  const previousScrollTop = previousLog ? previousLog.scrollTop : 0;
+  const stickToBottom = !previousLog || previousLog.scrollHeight - previousLog.scrollTop - previousLog.clientHeight < 32;
+  const bubble = open ? '' : `<button type="button" class="ai-assistant-bubble" data-action="ai-assistant-toggle" style="${assistantBubbleStyle()}" aria-label="Buka AI Money Asistent. Geser dengan pointer atau tombol panah; tekan + atau - untuk mengubah ukuran bubble." aria-expanded="false" aria-controls="ai-assistant-panel" title="Buka AI Money Asistent · geser bubble · tarik tepi kanan-bawah untuk mengubah ukuran">${icon('bot')}<span class="sr-only">AI Money Asistent</span></button>`;
+  root.innerHTML = `${bubble}${open ? assistantPanelHTML() : ''}`;
   if (document.querySelector('#modal-root .modal-backdrop')) root.setAttribute('inert', '');
   else root.removeAttribute('inert');
   syncAssistantSend();
   applyAssistantPosition();
-  requestAnimationFrame(applyAssistantPosition);
-  if (restoreInput) {
-    requestAnimationFrame(() => {
-      const input = document.getElementById('ai-assistant-input');
-      if (!input) return;
-      try { input.focus({ preventScroll: true }); } catch (error) { input.focus(); }
-      if (selectionStart != null && selectionEnd != null) {
-        try { input.setSelectionRange(selectionStart, selectionEnd); } catch (error) { /* ignore */ }
-      }
-    });
-  }
+  requestAnimationFrame(() => {
+    applyAssistantPosition();
+    const log = document.getElementById('ai-assistant-messages');
+    if (log) log.scrollTop = stickToBottom ? log.scrollHeight : previousScrollTop;
+    let target = null;
+    if (restoreInput) target = document.getElementById('ai-assistant-input');
+    else if (activeEdit) target = panelQuery(`[data-ai-edit="${activeEdit}"]`);
+    else if (activeHeader) target = panelQuery('[data-assistant-drag-handle]');
+    else if (activeCorner) target = panelQuery(`[data-resize-corner="${activeCorner}"]`);
+    else if (activeAction) target = panelQuery(`[data-action="${activeAction}"]`);
+    if (!target) return;
+    try { target.focus({ preventScroll: true }); } catch (error) { target.focus(); }
+    if (selectionStart != null && selectionEnd != null && /^(INPUT|TEXTAREA)$/.test(target.tagName)) {
+      try { target.setSelectionRange(selectionStart, selectionEnd); } catch (error) { /* ignore */ }
+    }
+  });
+}
+function panelQuery(selector) {
+  const panel = document.getElementById('ai-assistant-panel');
+  return panel ? panel.querySelector(selector) : null;
 }
 function openAssistant() {
-  state.aiAssistant.open = true;
+  const s = state.aiAssistant;
+  if (!s.position) {
+    const bubble = document.querySelector('.ai-assistant-bubble');
+    if (bubble) {
+      const rect = bubble.getBoundingClientRect();
+      s.position = clampAssistantPosition({ left: rect.left, top: rect.top }, rect.width || 56, rect.height || 56);
+    }
+  }
+  if (!s.panelRect) s.panelRect = assistantDefaultPanelRect(assistantViewport(), false);
+  s.open = true;
   renderAssistant();
-  focusAssistantInput();
+  requestAnimationFrame(() => {
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (coarse) {
+      const header = document.querySelector('[data-assistant-drag-handle]');
+      if (header) { try { header.focus({ preventScroll: true }); } catch (error) { header.focus(); } }
+    } else focusAssistantInput();
+  });
 }
 function closeAssistant() {
-  if (state.aiAssistant.listening || assistantRecognition) stopAssistantVoice();
-  state.aiAssistant.open = false;
-  state.aiAssistant.editing = false;
-  state.aiAssistant.editDraft = null;
+  const s = state.aiAssistant;
+  const panel = document.getElementById('ai-assistant-panel');
+  if (!s.position && panel) {
+    const rect = panel.getBoundingClientRect();
+    const size = assistantBubbleSize();
+    s.position = clampAssistantPosition({ left: rect.left + rect.width - size, top: rect.top + rect.height - size }, size, size);
+  }
+  if (s.listening || assistantRecognition) stopAssistantVoice();
+  s.open = false;
+  s.editing = false;
+  s.editDraft = null;
   renderAssistant();
   requestAnimationFrame(() => {
     const bubble = document.querySelector('.ai-assistant-bubble');
@@ -3842,6 +4105,9 @@ async function sendAssistantMessage(textOverride) {
     return;
   }
   const generalFinanceQuestion = !!(api.isGeneralFinanceQuestion && api.isGeneralFinanceQuestion(text));
+  const aboutRequest = !!(api.isAboutRequest && api.isAboutRequest(text));
+  const helpRequest = !!(api.isHelpRequest && api.isHelpRequest(text));
+  const chatOnlyRequest = generalFinanceQuestion || aboutRequest || helpRequest;
   if (s.pending && api.isConfirmation(raw)) { s.input = ''; commitAssistantPreview(); return; }
   if (s.pending && api.isCancel(raw)) { s.input = ''; cancelAssistantPreview(); return; }
   // A new message never implicitly approves the previous preview.
@@ -3897,6 +4163,16 @@ async function sendAssistantMessage(textOverride) {
     }
   } catch (error) {
     reply = { kind: 'message', text: assistantErrorMessage(error) };
+  }
+  // Informational questions are never write requests, even if a provider or
+  // fallback parser returns a structured transaction for the prompt.
+  if (chatOnlyRequest && reply && reply.kind === 'transaction') {
+    reply = {
+      kind: 'chat', engine: 'local',
+      text: aboutRequest ? api.ABOUT_TEXT : (generalFinanceQuestion
+        ? 'Pertanyaanmu saya tangani sebagai saran finansial umum, bukan pencatatan transaksi. Tidak ada data yang diubah.'
+        : api.HELP_TEXT)
+    };
   }
   s.loading = false;
   assistantApplyReply(reply, text);
@@ -6858,7 +7134,9 @@ function handleAction(action, el) {
     case 'ai-assistant-toggle':
       if (state.aiAssistant.open) closeAssistant(); else openAssistant();
       break;
-    case 'ai-assistant-close': closeAssistant(); break;
+    case 'ai-assistant-close':
+    case 'ai-assistant-minimize': closeAssistant(); break;
+    case 'ai-assistant-maximize': toggleAssistantMaximize(); break;
     case 'ai-assistant-settings': closeAssistant(); navigate('settings'); break;
     case 'ai-assistant-mic': startAssistantVoice(); break;
     case 'ai-assistant-confirm': commitAssistantPreview(); break;
@@ -6953,8 +7231,11 @@ function bindEvents() {
   document.addEventListener('pointermove', moveAssistantDrag, { passive: false });
   document.addEventListener('pointerup', endAssistantDrag);
   document.addEventListener('pointercancel', endAssistantDrag);
-  window.addEventListener('resize', () => { if (state.aiAssistant.position) applyAssistantPosition(); }, { passive: true });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (state.aiAssistant.position) applyAssistantPosition(); });
+  window.addEventListener('resize', () => applyAssistantPosition(), { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => applyAssistantPosition());
+    window.visualViewport.addEventListener('scroll', () => applyAssistantPosition());
+  }
 
   document.addEventListener('dragover', (e) => {
     const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
@@ -7139,6 +7420,18 @@ function bindEvents() {
     }
     const t = e.target;
     if (!t) return;
+    if (t.matches && t.matches('[data-assistant-drag-handle]') && moveAssistantPanelWithKeyboard(e.key)) {
+      e.preventDefault();
+      return;
+    }
+    if (t.matches && t.matches('[data-assistant-resize]') && resizeAssistantWithKeyboard(e.key, e.shiftKey, t)) {
+      e.preventDefault();
+      return;
+    }
+    if (t.classList && t.classList.contains('ai-assistant-bubble') && resizeAssistantBubbleWithKeyboard(e.key)) {
+      e.preventDefault();
+      return;
+    }
     if (t.classList && t.classList.contains('ai-assistant-bubble') && nudgeAssistantBubble(e.key)) {
       e.preventDefault();
       return;
@@ -7224,7 +7517,7 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const doRegister = () => {
-    navigator.serviceWorker.register('./service-worker.js?v=20261227-31', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=20261227-34', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch((err) => console.warn('Service worker gagal didaftarkan:', err));
   };

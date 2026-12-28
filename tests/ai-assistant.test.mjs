@@ -128,6 +128,7 @@ test('assistant markup exposes accessible chat and explicit confirmation control
 });
 
 test('mobile, keyboard, reduced-motion, and PWA cache contracts are present', () => {
+  const html = fs.readFileSync(new URL('../source/index.html', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../source/design.css', import.meta.url), 'utf8');
   const viewport = fs.readFileSync(new URL('../source/viewport.js', import.meta.url), 'utf8');
   const sw = fs.readFileSync(new URL('../source/service-worker.js', import.meta.url), 'utf8');
@@ -135,12 +136,18 @@ test('mobile, keyboard, reduced-motion, and PWA cache contracts are present', ()
   assert.match(css, /@media \(max-width: 1023px\)/);
   assert.match(css, /100dvh/);
   assert.match(css, /env\(safe-area-inset-bottom/);
-  assert.match(css, /html\.keyboard-open \.ai-assistant-panel/);
+  assert.match(css, /container-type: inline-size/);
+  assert.match(css, /@container assistantPanel/);
+  assert.doesNotMatch(css, /html\.keyboard-open \.ai-assistant-panel/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /prefers-reduced-transparency: reduce/);
+  assert.match(html, /data-assistant-drag-handle/);
+  assert.match(html, /data-assistant-resize/);
+  assert.match(html, /function toggleAssistantMaximize/);
   assert.match(viewport, /ai-assistant-input/);
-  assert.match(sw, /20261227-31/);
-  assert.match(sw, /ai-assistant\.js\?v=20261227-31/);
+  assert.match(viewport, /visualViewport/);
+  assert.match(sw, /20261227-34/);
+  assert.match(sw, /ai-assistant\.js\?v=20261227-34/);
 });
 
 test('provider transport has a separate free-chat text path', () => {
@@ -167,6 +174,9 @@ test('AI Money Asistent includes developer knowledge and the blog invitation', (
   assert.equal(assistant.isGeneralFinanceQuestion('Cara menabung yang sederhana?'), true);
   assert.equal(assistant.isGeneralFinanceQuestion('Bagaimana cara membayar utang?'), true);
   assert.equal(assistant.isGeneralFinanceQuestion('Catat beli nasi 15rb'), false);
+  const advice = assistant.localReply('Bagaimana cara membayar utang?', { parser, now });
+  assert.equal(advice.kind, 'chat');
+  assert.equal(advice.preview, undefined);
 });
 
 test('the conversational jajan example becomes a confirmation-ready expense', () => {
@@ -180,13 +190,19 @@ test('the conversational jajan example becomes a confirmation-ready expense', ()
   assert.equal(reply.raw.amount, 20000);
 });
 
-test('redesign exposes split panes, drag, voice, inline edit, and the API-key gate', () => {
+test('floating assistant exposes robot launcher, window gestures, voice, edit, and API-key gate', () => {
   const html = fs.readFileSync(new URL('../source/index.html', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../source/design.css', import.meta.url), 'utf8');
   assert.match(html, /AI Money Asistent/);
   assert.match(html, /ai-assistant-split/);
-  assert.match(html, />Pertanyaan</);
-  assert.match(html, />Jawaban</);
+  assert.match(html, /assistantConversationHTML/);
+  assert.match(html, /Pertanyaan/);
+  assert.match(html, /Jawaban/);
+  assert.match(html, /data-action="ai-assistant-minimize"/);
+  assert.match(html, /data-action="ai-assistant-maximize"/);
+  assert.match(html, /data-resize-corner="top-left"/);
+  assert.match(html, /data-resize-corner="bottom-right"/);
+  assert.match(html, /class="ai-assistant-bubble"[\s\S]*?icon\('bot'\)/);
   assert.match(html, /data-action="ai-assistant-mic"/);
   assert.match(html, /data-action="ai-assistant-edit-preview"/);
   assert.match(html, /data-ai-edit="amount"/);
@@ -195,7 +211,55 @@ test('redesign exposes split panes, drag, voice, inline edit, and the API-key ga
   assert.match(html, /KEY_REQUIRED_TEXT/);
   assert.match(html, /http:\/\/blognodata\.my\.id/);
   assert.match(html, /function beginAssistantDrag/);
+  assert.match(html, /bubble-resize/);
+  assert.match(html, /bubbleSize: 56/);
+  assert.match(html, /function resizeAssistantBubbleWithKeyboard/);
   assert.match(html, /function startAssistantVoice/);
   assert.match(css, /grid-template-columns: minmax\(0, \.94fr\)/);
   assert.match(css, /\.ai-assistant-bubble\.is-dragging/);
+});
+
+test('floating panel defaults and drag clamping fit Android and desktop', () => {
+  const mobile = { left: 0, top: 0, width: 390, height: 844 };
+  const mobilePanel = assistant.defaultAssistantPanelRect(mobile);
+  assert.deepEqual(mobilePanel, { left: 12, top: 272, width: 366, height: 560 });
+
+  const desktop = { left: 0, top: 0, width: 1440, height: 900 };
+  const desktopPanel = assistant.defaultAssistantPanelRect(desktop);
+  assert.deepEqual(desktopPanel, { left: 856, top: 256, width: 560, height: 620 });
+  const moved = assistant.moveAssistantRect(desktopPanel, -2000, -2000, desktop, { margin: 24, minWidth: 280, minHeight: 320 });
+  assert.deepEqual(moved, { left: 24, top: 24, width: 560, height: 620 });
+});
+
+test('resize handles grow and shrink from either corner without leaving the viewport', () => {
+  const desktop = { left: 0, top: 0, width: 1440, height: 900 };
+  const original = assistant.defaultAssistantPanelRect(desktop);
+  const options = { margin: 24, minWidth: 280, minHeight: 320, corner: 'top-left' };
+  const grown = assistant.resizeAssistantRect(original, -100, -50, desktop, options);
+  assert.deepEqual(grown, { left: 756, top: 206, width: 660, height: 670 });
+  assert.equal(grown.left + grown.width, original.left + original.width);
+  assert.equal(grown.top + grown.height, original.top + original.height);
+
+  const shrunk = assistant.resizeAssistantRect(grown, 500, 500, desktop, options);
+  assert.equal(shrunk.width, 280);
+  assert.equal(shrunk.height, 320);
+  assert.equal(shrunk.left + shrunk.width, original.left + original.width);
+
+  const centered = { ...original, left: 400, top: 100 };
+  const southeast = assistant.resizeAssistantRect(centered, 100, 50, desktop, { ...options, corner: 'bottom-right' });
+  assert.equal(southeast.width, 660);
+  assert.equal(southeast.height, 670);
+  assert.equal(southeast.left, 400);
+  assert.equal(southeast.top, 100);
+});
+
+test('visual viewport keyboard offset keeps the panel and bubble reachable', () => {
+  const keyboard = { left: 0, top: 20, width: 390, height: 400 };
+  const mobilePanel = assistant.defaultAssistantPanelRect({ left: 0, top: 0, width: 390, height: 844 });
+  const clamped = assistant.clampAssistantRect(mobilePanel, keyboard, { margin: 12, minWidth: 280, minHeight: 320 });
+  assert.deepEqual(clamped, { left: 12, top: 32, width: 366, height: 376 });
+  assert.ok(clamped.top + clamped.height <= keyboard.top + keyboard.height - 12);
+
+  const bubble = assistant.clampAssistantRect({ left: 500, top: 900, width: 56, height: 56 }, { left: 0, top: 0, width: 390, height: 844 }, { margin: 8, minWidth: 56, minHeight: 56 });
+  assert.deepEqual(bubble, { left: 326, top: 780, width: 56, height: 56 });
 });
