@@ -64,3 +64,48 @@ test('row mapper preserves internal fields and normalizes settlement actions', (
   assert.equal(row.status, 'paid');
   assert.equal(row.dueDate, '2026-12-30');
 });
+
+test('CSV helper accepts Indonesian headers, semicolon delimiter, and sep directive', () => {
+  const rows = importer.delimitedToRawTransactions(
+    '\uFEFFsep=;\r\ntipe;nominal;kategori;catatan;pihak\r\n' +
+    'expense;15000;makan;"nasi, goreng";\r\n' +
+    'receivable;100rb;piutang;Pelunasan;Budi\r\n'
+  );
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].rowNumber, 3);
+  assert.equal(rows[0].raw.type, 'expense');
+  assert.equal(rows[0].raw.amount, '15000');
+  assert.equal(rows[0].raw.note, 'nasi, goreng');
+  assert.equal(rows[1].rowNumber, 4);
+  assert.equal(rows[1].raw.party, 'Budi');
+});
+
+test('CSV helper preserves quoted cells and rejects unclosed quotes', () => {
+  const rows = importer.delimitedToRawTransactions(
+    'type,amount,note\nexpense,15000,"nasi, goreng"\nexpense,20000,"baris 1\nbaris ""dua"""\n'
+  );
+  assert.equal(rows[0].raw.note, 'nasi, goreng');
+  assert.equal(rows[1].raw.note, 'baris 1\nbaris "dua"');
+  assert.throws(
+    () => importer.delimitedToRawTransactions('type,amount,note\nexpense,15000,"rusak\n'),
+    /tanda kutip/
+  );
+});
+
+test('workbook export helper creates XLSX bytes that round-trip through import', () => {
+  const transaction = {
+    id: 'tx-1', type: 'expense', category: 'food', amount: 15000,
+    note: 'Nasi, goreng', party: '', status: null, dueDate: null,
+    createdAt: '2026-12-27T10:00:00.000Z', settledAt: null,
+    accountType: 'cash', accountName: 'Cash'
+  };
+  const workbook = importer.transactionsToWorkbook([transaction], XLSX);
+  const bytes = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' });
+  const rows = importer.workbookToRawTransactions(importer.readWorkbook(bytes, XLSX), XLSX);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].raw.id, 'tx-1');
+  assert.equal(Number(rows[0].raw.amount), 15000);
+  assert.equal(rows[0].raw.note, 'Nasi, goreng');
+  assert.equal(rows[0].raw.accountType, 'cash');
+  assert.equal(rows[0].raw.accountName, 'Cash');
+});

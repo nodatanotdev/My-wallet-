@@ -41,7 +41,10 @@
 
   function ensureEditorVisible(state) {
     const editor = state.editor;
-    if (!editor || editor.id !== 'smart-text' || !editor.isConnected) return;
+    if (!editor || !editor.isConnected) return;
+    // The assistant is a fixed panel; its keyboard-open CSS owns positioning.
+    // Other fixed/inline editors retain the existing Smart Input behavior.
+    if (editor.id === 'ai-assistant-input' || editor.id !== 'smart-text') return;
     const editorRect = editor.getBoundingClientRect();
     const shell = editor.closest('.smart-input-shell, .smart-input-wrap');
     // Keep the whole input surface reachable, including its action buttons.
@@ -89,10 +92,10 @@
   }
 
   document.addEventListener('focusin', (event) => {
-    if (event.target && event.target.id === 'smart-text') schedule();
+    if (event.target && (event.target.id === 'smart-text' || event.target.id === 'ai-assistant-input')) schedule();
   });
   document.addEventListener('focusout', (event) => {
-    if (event.target && event.target.id === 'smart-text') schedule();
+    if (event.target && (event.target.id === 'smart-text' || event.target.id === 'ai-assistant-input')) schedule();
   });
   window.addEventListener('resize', schedule, { passive: true });
   window.addEventListener('scroll', schedule, { passive: true });

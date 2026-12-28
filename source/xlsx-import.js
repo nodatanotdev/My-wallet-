@@ -88,14 +88,63 @@
     return XLSX.read(bytes, { type: 'array', cellDates: true });
   }
 
-  function workbookToRawTransactions(workbook, XLSX) {
-    if (!workbook || !Array.isArray(workbook.SheetNames) || !workbook.Sheets) throw new Error('Spreadsheet tidak dapat dibaca.');
-    const sheetName = workbook.SheetNames.find((name) => /^(transaksi|transactions)$/i.test(name.trim())) || workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-    if (!sheet) throw new Error('Lembar spreadsheet kosong.');
-    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: true });
-    if (matrix.length < 2) throw new Error('Spreadsheet harus memiliki judul kolom dan minimal satu baris data.');
+  function detectDelimiter(text) {
+    const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+    const firstLine = lines.find((line) => line.trim() !== '') || '';
+    const candidates = [',', ';', '\t', '|'];
+    let best = ',';
+    let bestCount = 0;
+    for (const delimiter of candidates) {
+      let count = 0;
+      let quoted = false;
+      for (let i = 0; i < firstLine.length; i++) {
+        const ch = firstLine[i];
+        if (ch === '"') {
+          if (quoted && firstLine[i + 1] === '"') i++;
+          else quoted = !quoted;
+        } else if (!quoted && ch === delimiter) count++;
+      }
+      if (count > bestCount) {
+        best = delimiter;
+        bestCount = count;
+      }
+    }
+    return best;
+  }
 
+  function parseDelimited(text) {
+    let src = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    let delimiter = detectDelimiter(src);
+    const firstBreak = src.search(/[\r\n]/);
+    const firstLine = firstBreak < 0 ? src : src.slice(0, firstBreak);
+    const sep = firstLine.match(/^\s*sep=(.)\s*$/i);
+    if (sep) delimiter = sep[1];
+
+    const rows = [];
+    let row = [], cur = '', inQuotes = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = false;
+        } else cur += ch;
+      } else if (ch === '"') inQuotes = true;
+      else if (ch === delimiter) { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        row.push(cur); cur = ''; rows.push(row); row = [];
+      } else cur += ch;
+    }
+    if (inQuotes) throw new Error('CSV memiliki tanda kutip yang tidak lengkap.');
+    if (cur.length || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter((cells) => cells.some((cell) => String(cell).trim() !== ''));
+  }
+
+  function rowsToRawTransactions(matrix, label = 'Spreadsheet') {
+    if (!Array.isArray(matrix) || matrix.length < 2) {
+      throw new Error(`${label} harus memiliki judul kolom dan minimal satu baris data.`);
+    }
     let headerIndex = -1;
     let headers = [];
     for (let i = 0; i < matrix.length; i++) {
@@ -106,7 +155,9 @@
         break;
       }
     }
-    if (headerIndex < 0) throw new Error('Kolom wajib "type/tipe" dan "amount/nominal" tidak ditemukan.');
+    if (headerIndex < 0) {
+      throw new Error(`Kolom wajib "type/tipe" dan "amount/nominal" tidak ditemukan di ${label}.`);
+    }
 
     const output = [];
     for (let i = headerIndex + 1; i < matrix.length; i++) {
@@ -118,9 +169,45 @@
       });
       output.push({ rowNumber: i + 1, raw: mapRow(row) });
     }
-    if (!output.length) throw new Error('Spreadsheet tidak berisi baris transaksi.');
+    if (!output.length) throw new Error(`${label} tidak berisi baris transaksi.`);
     return output;
   }
 
-  return { readWorkbook, workbookToRawTransactions, mapRow, normalizeType, normalizeStatus, canonicalHeader };
+  function delimitedToRawTransactions(text) {
+    return rowsToRawTransactions(parseDelimited(text), 'CSV');
+  }
+
+  const EXPORT_COLUMNS = [
+    'id', 'type', 'category', 'amount', 'note', 'party', 'status',
+    'dueDate', 'createdAt', 'settledAt', 'accountType', 'accountName'
+  ];
+
+  function transactionsToWorkbook(transactions, XLSX) {
+    if (!XLSX || !XLSX.utils || typeof XLSX.utils.aoa_to_sheet !== 'function') {
+      throw new Error('Library XLSX belum tersedia.');
+    }
+    const rows = [EXPORT_COLUMNS];
+    (Array.isArray(transactions) ? transactions : []).forEach((tx) => {
+      rows.push(EXPORT_COLUMNS.map((column) => tx && tx[column] != null ? tx[column] : ''));
+    });
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    sheet['!cols'] = EXPORT_COLUMNS.map((column, index) => ({ wch: index === 4 ? 36 : Math.max(12, column.length + 2) }));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Transaksi');
+    return workbook;
+  }
+
+  function workbookToRawTransactions(workbook, XLSX) {
+    if (!workbook || !Array.isArray(workbook.SheetNames) || !workbook.Sheets) throw new Error('Spreadsheet tidak dapat dibaca.');
+    const sheetName = workbook.SheetNames.find((name) => /^(transaksi|transactions)$/i.test(name.trim())) || workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    if (!sheet) throw new Error('Lembar spreadsheet kosong.');
+    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: true });
+    return rowsToRawTransactions(matrix);
+  }
+
+  return {
+    readWorkbook, workbookToRawTransactions, delimitedToRawTransactions, parseDelimited,
+    transactionsToWorkbook, EXPORT_COLUMNS, mapRow, normalizeType, normalizeStatus, canonicalHeader
+  };
 });

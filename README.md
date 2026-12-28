@@ -1,8 +1,8 @@
 # MyWallet
 
-MyWallet adalah PWA pencatat keuangan pribadi berbahasa Indonesia: pemasukan, pengeluaran, utang, piutang, Smart Input, laporan, ekspor/impor, dan penyimpanan offline di perangkat.
+MyWallet membantu Anda mencatat keuangan pribadi dengan bahasa sehari-hari. Cukup tulis transaksi seperti “beli nasi 15rb” atau “bayar utang ke Budi 100rb”; MyWallet akan membantu mencatat pemasukan, pengeluaran, utang, dan piutang.
 
-Aplikasi ini memakai parser lokal untuk memahami transaksi Bahasa Indonesia, termasuk utang/piutang dan pelunasan, tanpa mengirim data ke server. Pengaturan Data & Cadangan juga mendukung impor spreadsheet XLSX/XLS secara lokal melalui SheetJS, sementara cadangan dan ekspor JSON/CSV tetap tersedia.
+Aplikasi ini dapat digunakan offline, menampilkan ringkasan keuangan dalam satu tempat, serta membantu Anda menyimpan cadangan dan memindahkan data dengan mudah.
 
 ## Menjalankan lokal
 
@@ -15,11 +15,22 @@ python3 -m http.server 8000
 
 Buka `http://localhost:8000`. Service worker hanya didaftarkan pada origin HTTP/HTTPS yang didukung browser.
 
-## Parser lokal dan impor spreadsheet
+## Detail teknis: parser dan spreadsheet
 
 - `source/local-parser.js` adalah parser bahasa Indonesia yang sepenuhnya lokal. Hasilnya memakai schema parser baru (`new/settlement`, `person`, `wallet/payment_method`), lalu diadaptasi ke schema transaksi internal MyWallet tanpa mengubah cadangan lama.
 - Nominal mendukung format titik/koma, `rb/ribu/k`, `jt/juta`, serta slang `goceng`, `ceban`, `noban`, `gocap`, dan `cepek`. Nominal yang tidak terbaca tidak diisi angka secara otomatis.
-- Pengaturan → Data & Cadangan menerima JSON, CSV, dan XLSX/XLS. Impor spreadsheet dibaca dengan SheetJS yang di-vendor di `source/vendor/`; JSON/CSV dan ekspornya tetap didukung. Berkas tidak diunggah ke server.
+- Pengaturan → Data & Cadangan dapat mengekspor JSON, CSV, dan XLSX, serta mengimpor JSON, CSV, XLSX/XLS. Impor spreadsheet dibaca dengan SheetJS yang di-vendor di `source/vendor/`; impor CSV mendukung header Indonesia dan delimiter koma/titik koma. Berkas tidak diunggah ke server.
+
+## AI Money Asistent (bubble AI)
+
+- Bubble **AI Money Asistent** dapat digeser bebas di dalam layar (pointer/touch, atau tombol panah saat fokus) dan membuka panel split screen dengan kolom **Pertanyaan** dan **Jawaban**. Panel mendukung keyboard, focus trap, live region, serta reduced motion/transparency.
+- Asisten memakai provider serta API key yang sudah tersimpan di **Pengaturan → Smart Input & AI Money Asistent — Mesin AI**. Tidak ada API key kedua. Tanpa konfigurasi AI, chat meminta pengguna memasukkan API key dahulu; chat umum tidak lagi diam-diam memakai fallback lokal. Smart Input di beranda tetap memakai parser lokal offline.
+- Pengguna dapat menanyakan finance secara umum, mencatat pemasukan, pengeluaran, utang, piutang, dan pelunasan, atau meminta ringkasan bulan ini. Contoh `gw abis jajan 20.000` diproses melalui schema Smart Input dan menunggu konfirmasi/edit di dalam panel sebelum disimpan.
+- Input suara bahasa Indonesia tersedia di panel AI dengan Web Speech API yang sama dengan Smart Input. Setiap transaksi tetap menunggu konfirmasi. Pelunasan divalidasi ulang terhadap catatan yang masih belum lunas sebelum data diubah.
+- Personalisasi mengenalkan MyWallet, developer **nodatanotdev**, dan ajakan kunjungi [blognodata.my.id](http://blognodata.my.id).
+- Riwayat chat hanya berada di memori halaman. API key disamarkan dari pesan/error dan tidak diekspor; endpoint kustom dengan query credential juga dibersihkan saat ekspor JSON.
+- Provider Gemini dan OpenAI-compatible memiliki jalur respons teks untuk chat bebas. Smart Input tetap menggunakan jalur JSON seperti sebelumnya.
+- Modul logika berada di `source/ai-assistant.js`; regresi berada di `tests/ai-assistant.test.mjs`.
 
 ## Menjalankan test
 

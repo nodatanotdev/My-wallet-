@@ -1607,7 +1607,7 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
     .bar-chart-columns { grid-auto-columns: minmax(52px, 1fr); }
   }
   </style>
-  <link rel="stylesheet" href="./design.css?v=20261227-27">
+  <link rel="stylesheet" href="./design.css?v=20261227-31">
 </head>
 <body>
 <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
@@ -1689,14 +1689,16 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 </div>
 <div id="onboarding-root" hidden></div>
 <div id="app"></div>
+<div id="ai-assistant-root"></div>
 <noscript><div class="noscript-note">MyWallet membutuhkan JavaScript untuk menyimpan dan menampilkan data keuanganmu.</div></noscript>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
-<script src="./viewport.js"></script>
+<script src="./viewport.js?v=20261227-31"></script>
 <script src="./motion.js?v=20261227-27"></script>
 <script src="./selects.js?v=20261227-27"></script>
 <script src="./local-parser.js?v=20261227-28"></script>
-<script src="./xlsx-import.js?v=20261227-28"></script>
+<script src="./ai-assistant.js?v=20261227-31"></script>
+<script src="./xlsx-import.js?v=20261227-29"></script>
 <script>
 /* ============================================================
    MyWallet v1.0.0 — Aplikasi keuangan pribadi offline-first
@@ -1945,6 +1947,10 @@ const state = {
   smart: {
     text: '', listening: false, loading: false, preview: null, error: '', notice: '',
     focused: false, livePreview: null, liveText: '', liveOverride: false
+  },
+  aiAssistant: {
+    open: false, messages: [], input: '', loading: false, pending: null, error: '',
+    listening: false, editing: false, editDraft: null, position: null
   },
   history: { search: '', type: 'all', period: 'all', category: 'all', status: 'all', account: 'all', limit: 25 },
   report: { monthKey: monthKeyOf(nowInitial), kind: 'expense', account: 'all' },
@@ -2910,8 +2916,9 @@ function isReadyForAI(ai) {
   return true;
 }
 
-function friendlyAiError(err) {
-  const msg = String((err && err.message) || err || 'Terjadi kesalahan');
+function friendlyAiError(err, ai) {
+  let msg = String((err && err.message) || err || 'Terjadi kesalahan');
+  if (window.MyWalletAIAssistant) msg = window.MyWalletAIAssistant.redactSecret(msg, ai && ai.apiKey);
   if (/failed to fetch|networkerror|load failed|fetch/i.test(msg)) return 'tidak dapat terhubung ke penyedia AI (periksa koneksi internet, API key, atau izin CORS)';
   if (/401|403|api key|unauthorized|invalid.*key|permission/i.test(msg)) return 'API key ditolak atau tidak memiliki izin';
   if (/429|rate|quota|limit/i.test(msg)) return 'kuota/rate limit penyedia AI sedang habis';
@@ -2999,23 +3006,33 @@ function geminiEndpoint(model, key) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`;
 }
 
-async function callGeminiRaw(userText, ai, systemPrompt, opts = {}) {
+async function callGeminiRequest(userText, ai, systemPrompt, opts = {}) {
   const model = ai.model || providerDefaultModel('gemini');
   const url = geminiEndpoint(model, ai.apiKey);
+  const history = Array.isArray(opts.history) ? opts.history.slice(-6).map((item) => ({
+    role: item.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: String(item.text || '').slice(0, 4000) }]
+  })) : [];
+  const generationConfig = {
+    temperature: opts.temperature == null ? 0.1 : opts.temperature,
+    maxOutputTokens: opts.maxTokens || 500
+  };
+  // Smart Input requires JSON. The money assistant also supports ordinary
+  // chat responses, so Gemini must not be forced into JSON for that path.
+  if (opts.responseFormat !== 'text') generationConfig.responseMimeType = 'application/json';
   const body = {
     system_instruction: { parts: [{ text: systemPrompt }] },
-    contents: [{ role: 'user', parts: [{ text: userText }] }],
-    generationConfig: {
-      temperature: 0.1,
-      maxOutputTokens: opts.maxTokens || 500,
-      responseMimeType: 'application/json'
-    }
+    contents: [...history, { role: 'user', parts: [{ text: userText }] }],
+    generationConfig
   };
   let res;
   try {
     res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch (e) {
-    throw new Error('Gagal terhubung ke Google Gemini: ' + (e.message || 'network error'));
+    const message = window.MyWalletAIAssistant
+      ? window.MyWalletAIAssistant.redactSecret(e.message || 'network error', ai.apiKey)
+      : (e.message || 'network error');
+    throw new Error('Gagal terhubung ke Google Gemini: ' + message);
   }
   if (!res.ok) throw new Error(await readApiError(res));
   const data = await res.json();
@@ -3023,6 +3040,11 @@ async function callGeminiRaw(userText, ai, systemPrompt, opts = {}) {
   const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
   const text = Array.isArray(parts) ? parts.map((p) => p.text || '').join('') : '';
   if (!text.trim()) throw new Error('Gemini tidak mengembalikan jawaban');
+  return text;
+}
+
+async function callGeminiRaw(userText, ai, systemPrompt, opts = {}) {
+  const text = await callGeminiRequest(userText, ai, systemPrompt, { ...opts, responseFormat: 'json' });
   return parseJsonLoose(text);
 }
 
@@ -3038,33 +3060,46 @@ function openAICompatibleModel(provider, ai) {
   return String(ai.model || providerDefaultModel(provider) || '').trim();
 }
 
-async function callOpenAICompatibleRaw(userText, ai, provider, systemPrompt, opts = {}) {
+async function callOpenAICompatibleRequest(userText, ai, provider, systemPrompt, opts = {}) {
   const url = openAICompatibleUrl(provider, ai);
   const model = openAICompatibleModel(provider, ai);
   if (!model) throw new Error('Nama model belum diisi');
   const headers = { 'Content-Type': 'application/json' };
   if (ai.apiKey) headers.Authorization = 'Bearer ' + ai.apiKey;
   if (provider === 'openrouter') { headers['X-Title'] = 'MyWallet'; }
+  const history = Array.isArray(opts.history) ? opts.history.slice(-6).map((item) => ({
+    role: item.role === 'assistant' ? 'assistant' : 'user',
+    content: String(item.text || '').slice(0, 4000)
+  })) : [];
   const body = {
     model,
     messages: [
       { role: 'system', content: systemPrompt },
+      ...history,
       { role: 'user', content: userText }
     ],
-    temperature: 0.1,
+    temperature: opts.temperature == null ? 0.1 : opts.temperature,
     max_tokens: opts.maxTokens || 450
   };
   let res;
   try {
     res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
   } catch (e) {
-    throw new Error('Gagal terhubung ke penyedia AI: ' + (e.message || 'network error'));
+    const message = window.MyWalletAIAssistant
+      ? window.MyWalletAIAssistant.redactSecret(e.message || 'network error', ai.apiKey)
+      : (e.message || 'network error');
+    throw new Error('Gagal terhubung ke penyedia AI: ' + message);
   }
   if (!res.ok) throw new Error(await readApiError(res));
   const data = await res.json();
   const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   const text = Array.isArray(content) ? content.map((c) => c.text || '').join('') : String(content || '');
   if (!text.trim()) throw new Error('AI tidak mengembalikan jawaban');
+  return text;
+}
+
+async function callOpenAICompatibleRaw(userText, ai, provider, systemPrompt, opts = {}) {
+  const text = await callOpenAICompatibleRequest(userText, ai, provider, systemPrompt, opts);
   return parseJsonLoose(text);
 }
 
@@ -3072,6 +3107,16 @@ async function callProviderRaw(userText, ai, systemPrompt, opts = {}) {
   const provider = ai.provider;
   if (provider === 'gemini') return callGeminiRaw(userText, ai, systemPrompt, opts);
   if (provider === 'groq' || provider === 'openrouter' || provider === 'custom') return callOpenAICompatibleRaw(userText, ai, provider, systemPrompt, opts);
+  throw new Error('Provider AI tidak dikenali');
+}
+
+async function callProviderText(userText, ai, systemPrompt, opts = {}) {
+  const provider = ai.provider;
+  const options = { ...opts, responseFormat: 'text' };
+  if (provider === 'gemini') return callGeminiRequest(userText, ai, systemPrompt, options);
+  if (provider === 'groq' || provider === 'openrouter' || provider === 'custom') {
+    return callOpenAICompatibleRequest(userText, ai, provider, systemPrompt, options);
+  }
   throw new Error('Provider AI tidak dikenali');
 }
 
@@ -3186,16 +3231,693 @@ async function parseSmartInput(text) {
       state.smart.notice = '';
       return normalized;
     } catch (err) {
-      state.smart.notice = `AI (${PROVIDERS[ai.provider].short}) gagal: ${friendlyAiError(err)}. Beralih ke AI Input Local.`;
+      state.smart.notice = `AI (${PROVIDERS[ai.provider].short}) gagal: ${friendlyAiError(err, ai)}. Beralih ke AI Input Local.`;
       try {
         return normalizeParsed(parseLocalSmart(text, now), 'local', now);
       } catch (localErr) {
-        throw new Error(localErr.message + ' (AI juga gagal: ' + friendlyAiError(err) + ')');
+        throw new Error(localErr.message + ' (AI juga gagal: ' + friendlyAiError(err, ai) + ')');
       }
     }
   }
   state.smart.notice = '';
   return normalizeParsed(parseLocalSmart(text, now), 'local', now);
+}
+
+/* ============================================================
+   Money assistant bubble & chat
+   ============================================================ */
+function assistantApi() { return window.MyWalletAIAssistant || null; }
+function assistantSafeText(value) {
+  const api = assistantApi();
+  const ai = state.settings.ai || {};
+  const text = String(value == null ? '' : value);
+  return api ? api.redactSecret(text, ai.apiKey) : text;
+}
+function assistantErrorMessage(error) {
+  const ai = state.settings.ai || {};
+  const safe = assistantSafeText((error && error.message) || error || 'Terjadi kesalahan');
+  return friendlyAiError({ message: safe }, ai);
+}
+function assistantConfigured() {
+  return isAIConfigured(state.settings.ai);
+}
+function ensureAssistantMessages() {
+  const s = state.aiAssistant;
+  if (!Array.isArray(s.messages)) s.messages = [];
+  if (!s.messages.length) {
+    const api = assistantApi();
+    if (!api) s.messages.push({ role: 'assistant', text: 'Modul AI Money Asistent belum tersedia. Muat ulang aplikasi.' });
+    else if (assistantConfigured()) s.messages.push({ role: 'assistant', text: api.WELCOME_TEXT });
+    else s.messages.push({ role: 'assistant', text: `${api.KEY_REQUIRED_TEXT} ${api.ABOUT_TEXT}` });
+  }
+  return s.messages;
+}
+function assistantProviderLabel() {
+  if (!assistantConfigured()) return 'API key diperlukan · Pengaturan AI';
+  const provider = effectiveProvider();
+  return provider === 'local' ? 'Parser lokal · offline' : (PROVIDERS[provider] ? PROVIDERS[provider].name : 'AI');
+}
+function assistantMessageHTML(message) {
+  const isUser = message.role === 'user';
+  return `<div class="ai-assistant-message is-${isUser ? 'user' : 'assistant'}">
+    <span class="ai-assistant-message-label">${isUser ? 'Pertanyaanmu' : 'AI Money Asistent'}</span>
+    <div class="ai-assistant-message-text">${esc(message.text)}</div>
+  </div>`;
+}
+function assistantPushMessage(role, text) {
+  const s = state.aiAssistant;
+  ensureAssistantMessages();
+  s.messages.push({ role: role === 'user' ? 'user' : 'assistant', text: assistantSafeText(text).slice(0, 4000) });
+  if (s.messages.length > 40) s.messages.splice(0, s.messages.length - 40);
+}
+function assistantHistory() {
+  return ensureAssistantMessages().slice(-6).map((message) => ({
+    role: message.role === 'user' ? 'user' : 'assistant',
+    text: assistantSafeText(message.text).slice(0, 4000)
+  }));
+}
+function localAssistantReply(message, now = new Date()) {
+  const api = assistantApi();
+  if (!api) return { kind: 'message', text: 'Modul asisten belum tersedia. Muat ulang aplikasi.' };
+  return api.localReply(message, {
+    apiKey: state.settings.ai && state.settings.ai.apiKey,
+    transactions: state.transactions,
+    now,
+    formatRp,
+    parseTransaction: (text, date) => normalizeParsed(parseLocalSmart(text, date), 'local', date)
+  });
+}
+function sanitizeAssistantPreview(preview) {
+  if (!preview) return preview;
+  const copy = { ...preview };
+  ['note', 'party', 'error', 'warning', 'accountName'].forEach((key) => {
+    if (typeof copy[key] === 'string') copy[key] = assistantSafeText(copy[key]);
+  });
+  if (copy.target && typeof copy.target === 'object') {
+    copy.target = { ...copy.target };
+    ['note', 'party'].forEach((key) => {
+      if (typeof copy.target[key] === 'string') copy.target[key] = assistantSafeText(copy.target[key]);
+    });
+  }
+  return copy;
+}
+function assistantPreviewLabel(preview) {
+  if (!preview) return 'Transaksi';
+  if (preview.action === 'settle') {
+    return `${preview.type === 'debt' ? 'Pelunasan utang' : 'Penerimaan piutang'}${preview.party ? ` · ${preview.party}` : ''}`;
+  }
+  const label = txTypeLabel({ type: preview.type });
+  return `${label}${preview.party ? ` · ${preview.party}` : ''}`;
+}
+function assistantPreviewAmount(preview) {
+  return preview && (Number(preview.amount) > 0 ? Number(preview.amount) : (preview.target && Number(preview.target.amount)) || 0);
+}
+function assistantApplyReply(reply, original) {
+  const s = state.aiAssistant;
+  s.editing = false;
+  s.editDraft = null;
+  if (!reply) {
+    assistantPushMessage('assistant', 'Saya belum mendapatkan jawaban. Coba tulis ulang pesannya.');
+    return;
+  }
+  if (reply.kind === 'transaction' && reply.preview) {
+    const preview = sanitizeAssistantPreview(reply.preview);
+    if ((preview.type === 'debt' || preview.type === 'receivable') && !preview.party && preview.action !== 'settle') {
+      preview.warning = [preview.warning, 'Nama pihak belum terbaca. Periksa sebelum menyimpan.'].filter(Boolean).join(' ');
+    }
+    if (preview.error) {
+      s.pending = null;
+      assistantPushMessage('assistant', `Tidak ada data yang diubah. ${preview.error}`);
+      return;
+    }
+    s.pending = { preview, source: reply.engine || 'local', original: String(original || '') };
+    assistantPushMessage('assistant', `${assistantPreviewLabel(preview)} siap diperiksa. Tidak ada data yang diubah sebelum kamu menekan Simpan.`);
+    return;
+  }
+  s.pending = null;
+  assistantPushMessage('assistant', reply.text || 'Saya belum dapat membantu dengan pesan itu. Coba contoh lain.');
+}
+function assistantEditDraft() {
+  const s = state.aiAssistant;
+  if (!s.editDraft && s.pending && s.pending.preview) s.editDraft = { ...s.pending.preview };
+  return s.editDraft;
+}
+function assistantEditHTML(pending) {
+  const p = assistantEditDraft();
+  if (!p) return '';
+  const isParty = p.type === 'debt' || p.type === 'receivable';
+  const categories = CATEGORIES[p.type] || [];
+  const typeOptions = TYPES.map((type) => `<option value="${type}" ${p.type === type ? 'selected' : ''}>${esc(TYPE_META[type].label)}</option>`).join('');
+  const categoryOptions = categories.map((category) => `<option value="${category.id}" ${p.category === category.id ? 'selected' : ''}>${esc(category.label)}</option>`).join('');
+  return `<div class="ai-assistant-confirm ai-assistant-edit" role="group" aria-label="Edit hasil Smart Input">
+    <div class="ai-assistant-confirm-head">${icon('pencil')}<strong>Edit Smart Input</strong></div>
+    <p class="ai-assistant-confirm-note">Perbaiki detail di bawah. Tidak ada data yang disimpan sampai kamu menekan Simpan Transaksi.</p>
+    <div class="ai-assistant-edit-grid">
+      <label>Tipe<select data-ai-edit="type">${typeOptions}</select></label>
+      <label>Nominal (Rp)<input data-ai-edit="amount" inputmode="numeric" autocomplete="off" value="${esc(formatNumber(p.amount || 0))}" aria-label="Nominal yang akan diedit"></label>
+      <label>Kategori<select data-ai-edit="category">${categoryOptions}</select></label>
+      <label>Tanggal<input type="date" data-ai-edit="date" value="${esc(p.date || '')}"></label>
+      ${isParty ? `<label>Nama pihak<input data-ai-edit="party" maxlength="60" value="${esc(p.party || '')}" placeholder="Contoh: Budi"></label>
+      <label>Jatuh tempo<input type="date" data-ai-edit="dueDate" value="${esc(p.dueDate || '')}"></label>` : ''}
+      <label>Catatan<input data-ai-edit="note" maxlength="240" value="${esc(p.note || '')}" placeholder="Catatan transaksi"></label>
+      <label>Jenis akun<select data-ai-edit="accountType"><option value="cash" ${p.accountType !== 'bank' ? 'selected' : ''}>Cash</option><option value="bank" ${p.accountType === 'bank' ? 'selected' : ''}>Bank</option></select></label>
+      <label>Nama akun<input data-ai-edit="accountName" maxlength="60" value="${esc(p.accountName || 'Cash')}" placeholder="Cash atau nama bank"></label>
+    </div>
+    <div class="ai-assistant-confirm-actions">
+      <button type="button" class="btn btn-primary btn-sm" data-action="ai-assistant-save-edit">${icon('check')} Terapkan Edit</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="ai-assistant-cancel-edit">Kembali</button>
+    </div>
+  </div>`;
+}
+function assistantPreviewHTML(pending) {
+  const preview = pending && pending.preview;
+  if (!preview) return '';
+  const s = state.aiAssistant;
+  if (s.editing && preview.action !== 'settle') return assistantEditHTML(pending);
+  const amount = preview.action === 'settle' && preview.target ? preview.target.amount : assistantPreviewAmount(preview);
+  const source = pending.source === 'local' ? 'Smart Input · parser lokal' : (PROVIDERS[pending.source] ? `Smart Input · ${PROVIDERS[pending.source].name}` : 'Smart Input · AI');
+  const targetParty = preview.action === 'settle' && preview.target && preview.target.party && !preview.party ? ` · ${preview.target.party}` : '';
+  const cat = getCategory(preview.type, preview.category);
+  const meta = TYPE_META[preview.type];
+  const isSettle = preview.action === 'settle';
+  const dateText = preview.date ? formatDateShort(fromDateKey(preview.date) || new Date()) : 'Hari ini';
+  return `<div class="ai-assistant-confirm ai-assistant-smart-preview ${preview.warning ? 'has-warning' : ''}" role="group" aria-live="polite" aria-label="Konfirmasi Smart Input sebelum menyimpan">
+    <div class="ai-assistant-confirm-head">${icon('sparkles')}<strong>Smart Input · Periksa sebelum simpan</strong></div>
+    <p class="ai-assistant-confirm-copy">${esc(assistantPreviewLabel(preview))}${targetParty ? esc(targetParty) : ''}</p>
+    <div class="ai-assistant-preview-main">
+      <span class="ai-assistant-preview-type">${icon(meta.icon)} ${esc(meta.label)} · ${esc(cat.label)}</span>
+      <strong>${esc(formatRp(amount || 0))}</strong>
+    </div>
+    <div class="ai-assistant-confirm-amount"><span>${esc(source)}</span><span>${esc(dateText)}</span></div>
+    <dl class="ai-assistant-preview-meta">
+      <div><dt>Akun</dt><dd>${esc(accountLabelFor(preview.action === 'settle' && preview.target ? preview.target : preview))}</dd></div>
+      ${preview.party || isSettle ? `<div><dt>Pihak</dt><dd>${esc((preview.party || (preview.target && preview.target.party)) || 'Tanpa nama')}</dd></div>` : ''}
+      <div><dt>Catatan</dt><dd>${esc(preview.note || 'Tanpa catatan')}</dd></div>
+    </dl>
+    ${preview.warning ? `<p class="ai-assistant-confirm-warning">${esc(preview.warning)}</p>` : ''}
+    <p class="ai-assistant-confirm-note">Belum ada perubahan data. Periksa detail, edit bila perlu, lalu tekan Simpan Transaksi.</p>
+    <div class="ai-assistant-confirm-actions">
+      ${!isSettle ? `<button type="button" class="btn btn-ghost btn-sm" data-action="ai-assistant-edit-preview">${icon('pencil')} Edit dulu</button>` : ''}
+      <button type="button" class="btn btn-primary btn-sm" data-action="ai-assistant-confirm" ${preview.error ? 'disabled' : ''}>${icon('check')} Simpan Transaksi</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="ai-assistant-cancel">Batal</button>
+    </div>
+  </div>`;
+}
+function startAssistantEdit() {
+  const s = state.aiAssistant;
+  if (!s.pending || !s.pending.preview || s.pending.preview.action === 'settle') return;
+  s.editing = true;
+  s.editDraft = { ...s.pending.preview };
+  renderAssistant();
+  requestAnimationFrame(() => {
+    const select = document.querySelector('[data-ai-edit="type"]');
+    if (select) { try { select.focus({ preventScroll: true }); } catch (error) { select.focus(); } }
+  });
+}
+function cancelAssistantEdit() {
+  const s = state.aiAssistant;
+  s.editing = false;
+  s.editDraft = null;
+  renderAssistant();
+  focusAssistantInput();
+}
+function updateAssistantEdit(field, value) {
+  const s = state.aiAssistant;
+  const draft = assistantEditDraft();
+  if (!draft || !field) return;
+  if (field === 'type') {
+    if (!TYPES.includes(value)) return;
+    draft.type = value;
+    draft.action = 'create';
+    draft.target = null;
+    draft.category = DEFAULT_CATEGORY[value];
+    draft.party = '';
+    draft.dueDate = null;
+    draft.error = '';
+    s.editDraft = draft;
+    renderAssistant();
+    return;
+  }
+  if (field === 'amount') {
+    const formatted = formatAmountInput(value);
+    const digits = formatted.replace(/\D/g, '');
+    draft.amount = digits ? Number(digits) : 0;
+    const input = document.querySelector('[data-ai-edit="amount"]');
+    if (input && input.value !== formatted) input.value = formatted;
+    return;
+  }
+  if (field === 'accountType') {
+    draft.accountType = value === 'bank' ? 'bank' : 'cash';
+    draft.accountName = draft.accountType === 'cash' ? 'Cash' : (draft.accountName === 'Cash' ? 'Bank' : draft.accountName);
+    renderAssistant();
+    return;
+  }
+  if (['category', 'date', 'dueDate', 'party', 'note', 'accountName'].includes(field)) {
+    draft[field] = String(value || '').slice(0, field === 'note' ? 240 : field === 'party' || field === 'accountName' ? 60 : 30);
+  }
+}
+function saveAssistantEdit() {
+  const s = state.aiAssistant;
+  const pending = s.pending;
+  const draft = assistantEditDraft();
+  if (!pending || !draft || pending.preview.action === 'settle') return;
+  const amount = parseAmountDigits(draft.amount);
+  if (amount <= 0) {
+    assistantPushMessage('assistant', 'Nominal harus lebih dari Rp0. Edit belum diterapkan; tidak ada data yang disimpan.');
+    renderAssistant();
+    return;
+  }
+  try {
+    const normalized = normalizeParsed({
+      ...draft, action: 'create', amount, target: null, error: '', warning: draft.warning || ''
+    }, pending.source || 'local', new Date());
+    normalized.target = null;
+    normalized.error = '';
+    pending.preview = normalized;
+    s.editing = false;
+    s.editDraft = null;
+    assistantPushMessage('assistant', 'Edit Smart Input diterapkan pada preview. Transaksi belum disimpan.');
+    renderAssistant();
+    focusAssistantInput();
+  } catch (error) {
+    assistantPushMessage('assistant', `Edit belum diterapkan: ${assistantErrorMessage(error)} Tidak ada data yang disimpan.`);
+    renderAssistant();
+  }
+}
+function assistantPanelHTML() {
+  const s = state.aiAssistant;
+  const messages = ensureAssistantMessages();
+  const api = assistantApi();
+  const questions = messages.filter((message) => message.role === 'user').map(assistantMessageHTML).join('');
+  const answers = messages.filter((message) => message.role !== 'user').map(assistantMessageHTML).join('');
+  const suggestions = [
+    ['Cara menabung yang sederhana?', 'Cara menabung'],
+    ['gw abis jajan 20.000', 'gw abis jajan 20.000'],
+    ['Ringkasan bulan ini', 'Ringkasan'],
+    ['Siapa developer MyWallet?', 'Developer MyWallet']
+  ].map(([text, label]) => `<button type="button" class="ai-assistant-suggestion" data-action="ai-assistant-quick" data-text="${esc(text)}">${esc(label)}</button>`).join('');
+  const keyNotice = !assistantConfigured() ? `<div class="ai-assistant-key-notice" role="status">
+    ${icon('key')}<div><strong>API key diperlukan</strong><p>${esc(api ? api.KEY_REQUIRED_TEXT : 'Masukkan API key AI dahulu sebelum mulai chat.')}</p></div>
+    <button type="button" class="btn btn-ghost btn-sm" data-action="ai-assistant-settings">Buka Pengaturan AI</button>
+  </div>` : '';
+  return `<section class="ai-assistant-panel" id="ai-assistant-panel" role="dialog" aria-modal="false" aria-labelledby="ai-assistant-title" aria-busy="${s.loading ? 'true' : 'false'}">
+    <header class="ai-assistant-head">
+      <span class="ai-assistant-head-icon">${icon('sparkles')}</span>
+      <div class="ai-assistant-head-copy"><h2 id="ai-assistant-title">AI Money Asistent</h2><p>${esc(assistantProviderLabel())}</p></div>
+      <button type="button" class="icon-btn ai-assistant-close" data-action="ai-assistant-close" aria-label="Tutup AI Money Asistent" title="Tutup">${icon('x')}</button>
+    </header>
+    ${keyNotice}
+    ${s.error ? `<div class="ai-assistant-error" role="alert">${icon('alert-circle')}<span>${esc(s.error)}</span></div>` : ''}
+    <div class="ai-assistant-split">
+      <section class="ai-assistant-questions" aria-labelledby="ai-assistant-questions-title">
+        <div class="ai-assistant-column-head"><h3 id="ai-assistant-questions-title">Pertanyaan</h3><span>Tanya finance atau catat</span></div>
+        <div class="ai-assistant-question-list" role="log" aria-live="polite" aria-relevant="additions text">
+          ${questions || '<p class="ai-assistant-column-empty">Belum ada pertanyaan. Tulis atau ucapkan pertanyaanmu di bawah.</p>'}
+        </div>
+        <div class="ai-assistant-suggestions" aria-label="Contoh pertanyaan">${suggestions}</div>
+        <form class="ai-assistant-form" id="ai-assistant-form">
+          <label class="sr-only" for="ai-assistant-input">Pertanyaan atau transaksi untuk AI Money Asistent</label>
+          <textarea id="ai-assistant-input" rows="2" maxlength="1000" placeholder="Tanya finance atau tulis transaksi…" aria-describedby="ai-assistant-input-hint" ${s.loading ? 'disabled' : ''}>${esc(s.input)}</textarea>
+          <div class="ai-assistant-form-actions">
+            <button type="button" class="ai-assistant-mic ${s.listening ? 'is-listening' : ''}" data-action="ai-assistant-mic" aria-label="${s.listening ? 'Hentikan input suara AI Money Asistent' : 'Input suara untuk AI Money Asistent'}" aria-pressed="${s.listening ? 'true' : 'false'}" title="${micSupported ? 'Bicara dengan bahasa Indonesia' : 'Browser ini belum mendukung input suara'}" ${s.loading ? 'disabled' : ''}>${icon(s.listening ? 'square' : 'mic')}</button>
+            <button type="submit" class="ai-assistant-send" aria-label="Kirim pertanyaan ke AI Money Asistent" title="Kirim" ${s.loading ? 'disabled' : ''}>${icon('arrow-up')}</button>
+          </div>
+        </form>
+        ${s.listening ? '<div class="ai-assistant-voice-status" role="status"><span class="voice-bars"><i></i><i></i><i></i><i></i></span><span>Mendengarkan… ucapkan pertanyaan atau transaksi.</span></div>' : ''}
+        <p class="ai-assistant-input-hint" id="ai-assistant-input-hint">Enter untuk kirim · Shift+Enter untuk baris baru · Suara memakai bahasa Indonesia.</p>
+      </section>
+      <section class="ai-assistant-answers" aria-labelledby="ai-assistant-answers-title">
+        <div class="ai-assistant-column-head"><h3 id="ai-assistant-answers-title">Jawaban</h3><button type="button" class="ai-assistant-clear" data-action="ai-assistant-clear" aria-label="Hapus percakapan AI Money Asistent" title="Hapus percakapan">${icon('rotate-ccw')}</button></div>
+        <div class="ai-assistant-messages" id="ai-assistant-messages" role="log" aria-live="polite" aria-relevant="additions text">
+          ${answers || '<p class="ai-assistant-column-empty">Jawaban AI Money Asistent akan muncul di sini.</p>'}
+        </div>
+        ${s.loading ? '<div class="ai-assistant-loading" role="status">Menyiapkan jawaban…</div>' : ''}
+        ${s.pending ? assistantPreviewHTML(s.pending) : ''}
+        <div class="ai-assistant-credit"><span>Dibuat oleh <strong>nodatanotdev</strong> untuk MyWallet</span><a href="http://blognodata.my.id" target="_blank" rel="noopener noreferrer">Kunjungi blognodata.my.id ${icon('external-link')}</a></div>
+      </section>
+    </div>
+  </section>`;
+}
+function syncAssistantSend() {
+  const s = state.aiAssistant;
+  const button = document.querySelector('#ai-assistant-form .ai-assistant-send');
+  if (button) button.disabled = s.loading || !String(s.input || '').trim();
+  const mic = document.querySelector('#ai-assistant-form .ai-assistant-mic');
+  if (mic) mic.disabled = s.loading;
+}
+function focusAssistantInput() {
+  if (!state.aiAssistant.open) return;
+  requestAnimationFrame(() => {
+    const input = document.getElementById('ai-assistant-input');
+    if (!input) return;
+    try { input.focus({ preventScroll: true }); } catch (error) { input.focus(); }
+    const end = input.value.length;
+    try { input.setSelectionRange(end, end); } catch (error) { /* ignore */ }
+  });
+}
+let assistantDrag = null;
+let assistantSuppressClickUntil = 0;
+
+function clampAssistantPosition(position, width = 180, height = 52) {
+  const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
+  const margin = 8;
+  const maxLeft = Math.max(margin, viewportWidth - width - margin);
+  const maxTop = Math.max(margin, viewportHeight - height - margin);
+  return {
+    left: Math.min(maxLeft, Math.max(margin, Number(position && position.left) || margin)),
+    top: Math.min(maxTop, Math.max(margin, Number(position && position.top) || margin))
+  };
+}
+function assistantBubbleStyle() {
+  const position = state.aiAssistant.position;
+  if (!position) return '';
+  return `left:${position.left}px;top:${position.top}px;right:auto;bottom:auto;`;
+}
+function positionAssistantPanel() {
+  const panel = document.getElementById('ai-assistant-panel');
+  const bubble = document.querySelector('.ai-assistant-bubble');
+  if (!panel || !bubble) return;
+  if (!state.aiAssistant.position || document.documentElement.classList.contains('keyboard-open')) {
+    panel.style.left = '';
+    panel.style.top = '';
+    panel.style.right = '';
+    panel.style.bottom = '';
+    panel.style.width = '';
+    panel.style.height = '';
+    panel.style.maxHeight = '';
+    return;
+  }
+  const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 640;
+  const width = Math.min(760, Math.max(240, viewportWidth - 24));
+  const height = Math.min(620, Math.max(220, viewportHeight - 24));
+  const bubbleRect = bubble.getBoundingClientRect();
+  const left = Math.min(Math.max(8, viewportWidth - width - 8), Math.max(8, bubbleRect.left + bubbleRect.width / 2 - width / 2));
+  let top = bubbleRect.top - height - 16;
+  if (top < 8) top = bubbleRect.bottom + 16;
+  top = Math.min(Math.max(8, viewportHeight - height - 8), Math.max(8, top));
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+  panel.style.right = 'auto';
+  panel.style.bottom = 'auto';
+  panel.style.width = `${width}px`;
+  panel.style.height = `${height}px`;
+  panel.style.maxHeight = `${height}px`;
+}
+function applyAssistantPosition() {
+  const bubble = document.querySelector('.ai-assistant-bubble');
+  if (!bubble) return;
+  const position = state.aiAssistant.position;
+  if (!position) {
+    bubble.style.left = '';
+    bubble.style.top = '';
+    bubble.style.right = '';
+    bubble.style.bottom = '';
+  } else {
+    const next = clampAssistantPosition(position, bubble.offsetWidth || 180, bubble.offsetHeight || 52);
+    state.aiAssistant.position = next;
+    bubble.style.left = `${next.left}px`;
+    bubble.style.top = `${next.top}px`;
+    bubble.style.right = 'auto';
+    bubble.style.bottom = 'auto';
+  }
+  positionAssistantPanel();
+}
+function moveAssistantBubble(left, top) {
+  state.aiAssistant.position = clampAssistantPosition({ left, top });
+  applyAssistantPosition();
+}
+function beginAssistantDrag(event) {
+  const bubble = event.target && event.target.closest ? event.target.closest('.ai-assistant-bubble') : null;
+  if (!bubble || (event.button != null && event.button !== 0)) return;
+  const rect = bubble.getBoundingClientRect();
+  assistantDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, moved: false, bubble };
+  bubble.classList.add('is-dragging');
+  if (bubble.setPointerCapture) {
+    try { bubble.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+  }
+}
+function moveAssistantDrag(event) {
+  if (!assistantDrag || event.pointerId !== assistantDrag.pointerId) return;
+  const dx = event.clientX - assistantDrag.startX;
+  const dy = event.clientY - assistantDrag.startY;
+  if (!assistantDrag.moved && Math.hypot(dx, dy) < 6) return;
+  event.preventDefault();
+  assistantDrag.moved = true;
+  const bubble = assistantDrag.bubble;
+  const next = clampAssistantPosition({ left: assistantDrag.left + dx, top: assistantDrag.top + dy }, bubble.offsetWidth || 180, bubble.offsetHeight || 52);
+  state.aiAssistant.position = next;
+  bubble.style.left = `${next.left}px`;
+  bubble.style.top = `${next.top}px`;
+  bubble.style.right = 'auto';
+  bubble.style.bottom = 'auto';
+  positionAssistantPanel();
+}
+function endAssistantDrag(event) {
+  if (!assistantDrag || (event.pointerId != null && event.pointerId !== assistantDrag.pointerId)) return;
+  const bubble = assistantDrag.bubble;
+  if (assistantDrag.moved) assistantSuppressClickUntil = Date.now() + 350;
+  bubble.classList.remove('is-dragging');
+  assistantDrag = null;
+}
+function nudgeAssistantBubble(key) {
+  const bubble = document.querySelector('.ai-assistant-bubble');
+  if (!bubble) return false;
+  const rect = bubble.getBoundingClientRect();
+  const step = 16;
+  const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key];
+  if (!delta) return false;
+  moveAssistantBubble(rect.left + delta[0], rect.top + delta[1]);
+  return true;
+}
+
+function renderAssistant() {
+  const root = document.getElementById('ai-assistant-root');
+  if (!root) return;
+  if (needsOnboarding()) {
+    root.hidden = true;
+    root.innerHTML = '';
+    return;
+  }
+  root.hidden = false;
+  const s = state.aiAssistant;
+  ensureAssistantMessages();
+  const open = !!s.open;
+  const activeElement = document.activeElement;
+  const restoreInput = open && activeElement && activeElement.id === 'ai-assistant-input';
+  let selectionStart = null;
+  let selectionEnd = null;
+  if (restoreInput) {
+    try { selectionStart = activeElement.selectionStart; selectionEnd = activeElement.selectionEnd; } catch (error) { /* ignore */ }
+  }
+  root.innerHTML = `<button type="button" class="ai-assistant-bubble ${open ? 'is-open' : ''}" data-action="ai-assistant-toggle" style="${assistantBubbleStyle()}" aria-label="${open ? 'Tutup' : 'Buka'} AI Money Asistent. Tarik untuk memindahkan." aria-expanded="${open ? 'true' : 'false'}" aria-controls="ai-assistant-panel" title="Tarik untuk memindahkan · klik untuk ${open ? 'tutup' : 'buka'}">${icon(open ? 'x' : 'sparkles')}<span>AI Money Asistent</span></button>
+    ${open ? assistantPanelHTML() : ''}`;
+  if (document.querySelector('#modal-root .modal-backdrop')) root.setAttribute('inert', '');
+  else root.removeAttribute('inert');
+  syncAssistantSend();
+  applyAssistantPosition();
+  requestAnimationFrame(applyAssistantPosition);
+  if (restoreInput) {
+    requestAnimationFrame(() => {
+      const input = document.getElementById('ai-assistant-input');
+      if (!input) return;
+      try { input.focus({ preventScroll: true }); } catch (error) { input.focus(); }
+      if (selectionStart != null && selectionEnd != null) {
+        try { input.setSelectionRange(selectionStart, selectionEnd); } catch (error) { /* ignore */ }
+      }
+    });
+  }
+}
+function openAssistant() {
+  state.aiAssistant.open = true;
+  renderAssistant();
+  focusAssistantInput();
+}
+function closeAssistant() {
+  if (state.aiAssistant.listening || assistantRecognition) stopAssistantVoice();
+  state.aiAssistant.open = false;
+  state.aiAssistant.editing = false;
+  state.aiAssistant.editDraft = null;
+  renderAssistant();
+  requestAnimationFrame(() => {
+    const bubble = document.querySelector('.ai-assistant-bubble');
+    if (bubble) { try { bubble.focus({ preventScroll: true }); } catch (error) { bubble.focus(); } }
+  });
+}
+function clearAssistantConversation() {
+  const s = state.aiAssistant;
+  if (s.loading) return;
+  if (s.listening || assistantRecognition) stopAssistantVoice();
+  s.messages = [];
+  s.pending = null;
+  s.input = '';
+  s.error = '';
+  s.editing = false;
+  s.editDraft = null;
+  ensureAssistantMessages();
+  renderAssistant();
+  focusAssistantInput();
+}
+function cancelAssistantPreview() {
+  const s = state.aiAssistant;
+  if (!s.pending) return;
+  s.pending = null;
+  s.editing = false;
+  s.editDraft = null;
+  assistantPushMessage('assistant', 'Pencatatan dibatalkan. Tidak ada data yang diubah.');
+  renderAssistant();
+  focusAssistantInput();
+}
+function commitAssistantPreview() {
+  const s = state.aiAssistant;
+  const pending = s.pending;
+  if (!pending || !pending.preview || s.loading) return false;
+  const preview = pending.preview;
+  let target = null;
+  let tx = null;
+  if (preview.action === 'settle') {
+    target = preview.target && getTx(preview.target.id);
+    if (!target || target.status !== 'unpaid' || target.type !== preview.type) {
+      const resolved = resolveSettleTarget(preview);
+      preview.target = resolved.target;
+      preview.error = resolved.error || '';
+      preview.warning = resolved.warning || '';
+      target = resolved.target;
+    }
+    if (!target || preview.error) {
+      s.pending = null;
+      assistantPushMessage('assistant', `Pelunasan tidak disimpan. ${preview.error || 'Catatan utang/piutang tidak ditemukan.'}`);
+      renderAssistant();
+      return false;
+    }
+    const nowISO = new Date().toISOString();
+    target.status = 'paid';
+    target.settledAt = nowISO;
+    target.updatedAt = nowISO;
+  } else {
+    tx = txFromSmartPreview(preview);
+    if (!tx) {
+      s.pending = null;
+      assistantPushMessage('assistant', 'Transaksi tidak valid dan tidak disimpan. Coba tulis ulang detailnya.');
+      renderAssistant();
+      return false;
+    }
+    state.transactions.push(tx);
+    state.settings.welcomeDismissed = true;
+  }
+  s.pending = null;
+  s.editing = false;
+  s.editDraft = null;
+  const label = preview.action === 'settle'
+    ? `${preview.type === 'debt' ? 'Utang' : 'Piutang'} ${target.party || formatRp(target.amount)} ditandai lunas.`
+    : `${txTypeLabel(tx)} ${formatRp(tx.amount)} dicatat lewat asisten.`;
+  assistantPushMessage('assistant', `${label} Perubahan sudah disimpan.`);
+  persist();
+  render();
+  showToast(label, { actionLabel: 'Lihat', onAction: () => preview.action === 'settle' ? goToHistory({ type: target.type, status: 'paid' }) : navigate('history') });
+  return true;
+}
+async function sendAssistantMessage(textOverride) {
+  const s = state.aiAssistant;
+  const raw = String(textOverride !== undefined ? textOverride : (s.input || '')).trim();
+  if (!raw || s.loading) return;
+  if (s.listening) stopAssistantVoice();
+  const api = assistantApi();
+  if (!api) { assistantPushMessage('assistant', 'Modul AI Money Asistent belum tersedia. Muat ulang aplikasi.'); renderAssistant(); return; }
+  const text = assistantSafeText(raw).trim();
+  if (!text) return;
+  if (!assistantConfigured()) {
+    // Chat AI has an explicit credential gate. Smart Input on the home page
+    // keeps its offline parser, but the assistant never silently falls back.
+    s.pending = null;
+    s.editing = false;
+    s.editDraft = null;
+    s.input = '';
+    s.error = '';
+    s.loading = false;
+    assistantPushMessage('user', text);
+    assistantPushMessage('assistant', `${api.KEY_REQUIRED_TEXT} Buka Pengaturan AI untuk memakai provider dan API key yang sudah tersedia.`);
+    renderAssistant();
+    return;
+  }
+  const generalFinanceQuestion = !!(api.isGeneralFinanceQuestion && api.isGeneralFinanceQuestion(text));
+  if (s.pending && api.isConfirmation(raw)) { s.input = ''; commitAssistantPreview(); return; }
+  if (s.pending && api.isCancel(raw)) { s.input = ''; cancelAssistantPreview(); return; }
+  // A new message never implicitly approves the previous preview.
+  s.pending = null;
+  s.editing = false;
+  s.editDraft = null;
+  s.input = '';
+  s.error = '';
+  s.loading = true;
+  assistantPushMessage('user', text);
+  renderAssistant();
+  const now = new Date();
+  let reply;
+  try {
+    if (!generalFinanceQuestion && api.isSummaryRequest(text)) {
+      reply = localAssistantReply(text, now);
+    } else if (isAIConfigured(state.settings.ai)) {
+      try {
+        const rawResponse = await callProviderText(text, state.settings.ai, api.buildAssistantSystemPrompt(now), {
+          history: assistantHistory().slice(0, -1), maxTokens: 700, temperature: 0.2
+        });
+        const parsed = api.parseProviderReply(rawResponse);
+        if (parsed.kind === 'transaction') {
+          try {
+            const preview = normalizeParsed(parsed.raw, state.settings.ai.provider, now);
+            if (preview.error) {
+              const local = localAssistantReply(text, now);
+              reply = local.kind === 'transaction' && local.preview && !local.preview.error
+                ? local
+                : { kind: 'transaction', engine: state.settings.ai.provider, preview };
+            } else {
+              reply = { kind: 'transaction', engine: state.settings.ai.provider, preview };
+            }
+          } catch (parseError) {
+            const local = localAssistantReply(text, now);
+            reply = local.kind === 'transaction' ? local : { kind: 'message', text: `Respons AI tidak valid. ${assistantErrorMessage(parseError)}` };
+          }
+        } else if (!generalFinanceQuestion && (parsed.kind === 'chat' || parsed.kind === 'message') && api.isTransactionLike(text)) {
+          const local = localAssistantReply(text, now);
+          reply = local.kind === 'transaction'
+            ? local
+            : { kind: 'message', text: `${parsed.text || 'Saya belum dapat menyiapkan transaksi.'}\nTidak ada transaksi yang disimpan. Lengkapi detail atau coba parser lokal.` };
+        } else {
+          reply = parsed;
+        }
+      } catch (providerError) {
+        const local = localAssistantReply(text, now);
+        if (!generalFinanceQuestion && (local.kind === 'transaction' || local.kind === 'summary')) reply = local;
+        else reply = { kind: 'message', text: `${assistantErrorMessage(providerError)}. ${local.text || 'Coba lagi nanti atau gunakan parser lokal.'}${!generalFinanceQuestion && api.isTransactionLike(text) ? ' Tidak ada data yang diubah.' : ''}` };
+      }
+    } else {
+      reply = localAssistantReply(text, now);
+    }
+  } catch (error) {
+    reply = { kind: 'message', text: assistantErrorMessage(error) };
+  }
+  s.loading = false;
+  assistantApplyReply(reply, text);
+  renderAssistant();
+  if (s.open && !s.pending) focusAssistantInput();
+}
+function trapAssistantTab(event) {
+  const s = state.aiAssistant;
+  if (!s.open || event.key !== 'Tab') return false;
+  const panel = document.getElementById('ai-assistant-panel');
+  if (!panel) return false;
+  const items = [...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => el.getClientRects().length > 0 && !el.hasAttribute('hidden'));
+  if (!items.length) return false;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!panel.contains(active)) { event.preventDefault(); first.focus(); return true; }
+  if (event.shiftKey && (active === first || active === panel)) { event.preventDefault(); last.focus(); return true; }
+  if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); return true; }
+  return false;
 }
 
 /* ============================================================
@@ -3382,7 +4104,7 @@ function render() {
   if (!app) return;
   // Never leave a popup anchored to a select that is about to be replaced.
   if (window.MyWalletSelects) window.MyWalletSelects.close();
-  if (needsOnboarding()) { renderOnboarding(); return; }
+  if (needsOnboarding()) { renderOnboarding(); renderAssistant(); return; }
   const onboardingRoot = document.getElementById('onboarding-root');
   if (onboardingRoot) { onboardingRoot.hidden = true; onboardingRoot.innerHTML = ''; }
   app.removeAttribute('inert');
@@ -3405,6 +4127,7 @@ function render() {
   if (window.MyWalletMotion) window.MyWalletMotion.afterRender(app, motionSnapshot);
   requestAnimationFrame(resizeSmartEditor);
   if (window.MyWalletViewport) window.MyWalletViewport.refresh();
+  renderAssistant();
 }
 
 function navigate(page) {
@@ -4221,12 +4944,12 @@ function aiFieldsHTML(ai) {
   const options = Object.keys(PROVIDERS).map((id) => `<option value="${id}" ${provider === id ? 'selected' : ''}>${esc(PROVIDERS[id].name)}</option>`).join('');
   let banner;
   if (provider === 'local') {
-    banner = `<div class="provider-active is-local">${icon('shield-check')}<span>AI Input Local aktif — gratis tanpa batas request dan bekerja offline.</span></div>`;
+    banner = `<div class="provider-active is-local">${icon('shield-check')}<span>AI Input Local aktif untuk Smart Input offline. AI Money Asistent memerlukan provider AI dan API key sebelum chat.</span></div>`;
   } else if (configured) {
-    banner = `<div class="provider-active is-ai">${icon('sparkles')}<span>${esc(p.name)} aktif untuk Smart Input${provider === 'custom' ? ' (OpenAI compatible)' : ''}.</span></div>`;
+    banner = `<div class="provider-active is-ai">${icon('sparkles')}<span>${esc(p.name)} aktif untuk Smart Input dan AI Money Asistent${provider === 'custom' ? ' (OpenAI compatible)' : ''}.</span></div>`;
   } else {
     const missing = provider === 'custom' ? 'Base URL dan nama model' : 'API key';
-    banner = `<div class="provider-active">${icon('alert-circle')}<span>${esc(p.name)} belum aktif — isi ${missing}. Smart Input sementara memakai AI Input Local.</span></div>`;
+    banner = `<div class="provider-active">${icon('alert-circle')}<span>${esc(p.name)} belum aktif — isi ${missing}. Smart Input tetap memakai parser lokal; AI Money Asistent menunggu konfigurasi sebelum chat.</span></div>`;
   }
   let fields = '';
   if (provider !== 'local') {
@@ -4237,7 +4960,7 @@ function aiFieldsHTML(ai) {
         <input class="input" id="ai-apikey" type="password" value="${esc(ai.apiKey)}" placeholder="${provider === 'custom' ? 'Opsional, tergantung server' : 'Tempel API key di sini'}" autocomplete="off" spellcheck="false" data-input="ai-field">
         <button type="button" class="in-btn" data-action="ai-toggle-key" aria-label="Tampilkan atau sembunyikan API key" title="Tampilkan/sembunyikan API key">${icon('eye')}</button>
       </div>
-      <span class="field-hint">Disimpan hanya di perangkat ini dan dikirim langsung ke penyedia AI tanpa server perantara.</span>
+      <span class="field-hint">Key yang sama dipakai Smart Input dan AI Money Asistent—tidak ada key kedua. Disimpan hanya di perangkat ini dan dikirim langsung ke penyedia AI tanpa server perantara.</span>
     </div>`;
     if (provider === 'custom') {
       fields += `<div class="field">
@@ -4353,7 +5076,7 @@ function renderSettingsPage() {
       <section class="card settings-card" aria-label="Smart Input AI">
         <div class="settings-card-head">
           <span class="settings-head-ic is-ai">${icon('sparkles')}</span>
-          <div><h2 class="settings-title">Smart Input — Mesin AI</h2><p class="settings-desc">AI Input Local selalu tersedia dan tanpa batas. Tambahkan API key sendiri untuk memahami kalimat yang lebih bebas.</p></div>
+          <div><h2 class="settings-title">Smart Input & AI Money Asistent — Mesin AI</h2><p class="settings-desc">Smart Input tetap bisa memakai parser lokal. Untuk chat AI Money Asistent, pilih provider dan masukkan API key yang sama di sini sebelum mulai bertanya.</p></div>
         </div>
         <div id="ai-fields">${aiFieldsHTML(ai)}</div>
       </section>
@@ -4371,6 +5094,7 @@ function renderSettingsPage() {
         <div class="data-actions">
           <button type="button" class="btn btn-ghost" data-action="export-json">${icon('file-text')} Ekspor JSON</button>
           <button type="button" class="btn btn-ghost" data-action="export-csv">${icon('file-spreadsheet')} Ekspor CSV</button>
+          <button type="button" class="btn btn-ghost" data-action="export-xlsx">${icon('file-spreadsheet')} Ekspor XLSX</button>
           <button type="button" class="btn btn-ghost" data-action="import-trigger">${icon('upload')} Impor File</button>
           <button type="button" class="btn btn-ghost" data-action="load-sample">${icon('sparkles')} Muat Data Contoh</button>
         </div>
@@ -4381,7 +5105,7 @@ function renderSettingsPage() {
         </button>
         <input type="file" id="import-file" class="sr-only" accept=".json,.csv,.xlsx,.xls,.xlsm,.xlsb,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" data-change="import-file" aria-label="Pilih berkas JSON, CSV, atau XLSX untuk diimpor" tabindex="-1">
         <div id="import-status" class="import-status" role="status" aria-live="polite" hidden></div>
-        <div class="field-hint" style="margin-top:9px">Format yang didukung: cadangan JSON dari MyWallet, CSV, dan spreadsheet XLSX/XLS dengan kolom <code>type/tipe</code> dan <code>amount/nominal</code>; kolom opsional <code>category, note, party, status, dueDate, createdAt, settledAt, accountType, accountName</code>. Data dengan ID yang sama akan diperbarui; API key tidak pernah ikut diekspor atau ditimpa.</div>
+        <div class="field-hint" style="margin-top:9px">Ekspor tersedia dalam JSON, CSV, dan XLSX. Impor menerima cadangan JSON MyWallet, CSV, serta spreadsheet XLSX/XLS dengan kolom <code>type/tipe</code> dan <code>amount/nominal</code>; kolom opsional <code>category, note, party, status, dueDate, createdAt, settledAt, accountType, accountName</code>. Data dengan ID yang sama akan diperbarui; API key tidak pernah ikut diekspor atau ditimpa.</div>
         <div class="danger-zone">
           <p><strong>Hapus semua data transaksi?</strong> Tindakan ini mengosongkan seluruh catatan di perangkat. Ekspor cadangan terlebih dahulu bila perlu. Pengaturan dan API key tidak ikut terhapus.</p>
           <button type="button" class="btn btn-danger-soft btn-sm" data-action="clear-data" ${count ? '' : 'disabled'}>${icon('trash')} Hapus Semua Data</button>
@@ -4470,6 +5194,8 @@ function openModal(html, opts = {}) {
   }
   const app = document.getElementById('app');
   if (app) app.setAttribute('inert', '');
+  const assistantRoot = document.getElementById('ai-assistant-root');
+  if (assistantRoot) assistantRoot.setAttribute('inert', '');
   root.innerHTML = `<div class="modal-backdrop" data-backdrop="1">${html}</div>`;
   document.body.classList.add('modal-open');
   requestAnimationFrame(() => {
@@ -4486,6 +5212,8 @@ function closeModal() {
   document.body.classList.remove('modal-open');
   const app = document.getElementById('app');
   if (app) app.removeAttribute('inert');
+  const assistantRoot = document.getElementById('ai-assistant-root');
+  if (assistantRoot) assistantRoot.removeAttribute('inert');
   confirmCallback = null;
   detailId = null;
   if (!bd) { root.innerHTML = ''; restoreModalFocus(); return; }
@@ -5350,6 +6078,76 @@ function stopVoice() {
   }
 }
 
+/* ---------- Voice input for AI Money Asistent ---------- */
+let assistantRecognition = null;
+let assistantVoiceBaseText = '';
+function startAssistantVoice() {
+  const s = state.aiAssistant;
+  if (!micSupported) { showToast('Browser ini belum mendukung input suara. Ketik pertanyaanmu saja.', { type: 'info' }); return; }
+  if (s.loading) return;
+  if (s.listening) { stopAssistantVoice(); return; }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec;
+  try { rec = new SpeechRec(); } catch (error) {
+    s.error = 'Input suara tidak dapat dimulai di browser ini.';
+    renderAssistant();
+    return;
+  }
+  assistantRecognition = rec;
+  assistantVoiceBaseText = String(s.input || '').trim();
+  rec.lang = 'id-ID';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  s.error = '';
+  s.listening = true;
+  renderAssistant();
+  rec.onresult = (event) => {
+    if (!s.listening || assistantRecognition !== rec) return;
+    let transcript = '';
+    for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0] ? event.results[i][0].transcript : '';
+    transcript = transcript.trim();
+    if (!transcript) return;
+    s.input = ((assistantVoiceBaseText ? assistantVoiceBaseText + ' ' : '') + transcript).slice(0, 1000);
+    const input = document.getElementById('ai-assistant-input');
+    if (input) input.value = s.input;
+    syncAssistantSend();
+  };
+  rec.onerror = (event) => {
+    if (assistantRecognition !== rec) return;
+    const message = voiceErrorMessage(event && event.error ? event.error : '');
+    s.listening = false;
+    s.error = message;
+    assistantRecognition = null;
+    renderAssistant();
+  };
+  rec.onend = () => {
+    if (assistantRecognition !== rec) return;
+    assistantRecognition = null;
+    if (s.listening) {
+      s.listening = false;
+      renderAssistant();
+    }
+  };
+  try { rec.start(); } catch (error) {
+    assistantRecognition = null;
+    s.listening = false;
+    s.error = 'Input suara tidak dapat dimulai. Coba lagi atau ketik pertanyaanmu.';
+    renderAssistant();
+  }
+}
+function stopAssistantVoice() {
+  const s = state.aiAssistant;
+  const rec = assistantRecognition;
+  const wasListening = s.listening;
+  assistantRecognition = null;
+  s.listening = false;
+  if (rec) {
+    try { rec.stop(); } catch (error) { /* ignore */ }
+  }
+  if (wasListening && s.open) renderAssistant();
+}
+
 /* ---------- Smart preview actions ---------- */
 function smartPreviewEdit() {
   const p = state.smart.preview;
@@ -5477,7 +6275,15 @@ function downloadBlob(filename, content, mime) {
 }
 function exportJSON() {
   const settings = JSON.parse(JSON.stringify(state.settings));
-  if (settings.ai) settings.ai.apiKey = '';
+  if (settings.ai) {
+    const originalKey = state.settings.ai && state.settings.ai.apiKey ? state.settings.ai.apiKey : '';
+    settings.ai.apiKey = '';
+    if (window.MyWalletAIAssistant) {
+      ['model', 'baseUrl'].forEach((key) => {
+        if (typeof settings.ai[key] === 'string') settings.ai[key] = window.MyWalletAIAssistant.redactSecret(settings.ai[key], originalKey);
+      });
+    }
+  }
   const payload = {
     app: 'MyWallet', version: 1, exportedAt: new Date().toISOString(),
     transactions: state.transactions, settings
@@ -5490,13 +6296,35 @@ function csvCell(value) {
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportCSV() {
-  const cols = ['id', 'type', 'category', 'amount', 'note', 'party', 'status', 'dueDate', 'createdAt', 'settledAt', 'accountType', 'accountName'];
+  const cols = window.MyWalletXlsxImport && Array.isArray(window.MyWalletXlsxImport.EXPORT_COLUMNS)
+    ? window.MyWalletXlsxImport.EXPORT_COLUMNS
+    : ['id', 'type', 'category', 'amount', 'note', 'party', 'status', 'dueDate', 'createdAt', 'settledAt', 'accountType', 'accountName'];
   const rows = [cols.join(',')];
   sortTxDesc(state.transactions).forEach((tx) => {
     rows.push(cols.map((col) => csvCell(tx[col])).join(','));
   });
   downloadBlob(`mywallet-transaksi-${toDateKey(new Date())}.csv`, '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8');
   showToast(`CSV berisi ${state.transactions.length} transaksi diunduh.`);
+}
+
+async function exportXLSX() {
+  try {
+    const XLSX = await loadXlsxLibrary();
+    const helper = window.MyWalletXlsxImport;
+    if (!helper || typeof helper.transactionsToWorkbook !== 'function') {
+      throw new Error('Modul ekspor XLSX belum tersedia.');
+    }
+    const workbook = helper.transactionsToWorkbook(sortTxDesc(state.transactions), XLSX);
+    const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array', compression: true });
+    downloadBlob(
+      `mywallet-transaksi-${toDateKey(new Date())}.xlsx`,
+      bytes,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    showToast(`XLSX berisi ${state.transactions.length} transaksi diunduh.`);
+  } catch (err) {
+    showToast(err.message || 'Gagal mengekspor XLSX.', { type: 'error', duration: 5000 });
+  }
 }
 
 /* ---------- Import ---------- */
@@ -5551,7 +6379,7 @@ function parseCsvAmount(raw) {
   if (!Number.isFinite(value)) return NaN;
   return neg ? -value : value;
 }
-function csvToTransactions(text) {
+function legacyCsvToTransactions(text) {
   const rows = parseCSV(text);
   if (rows.length < 2) throw new Error('CSV kosong atau hanya berisi judul kolom.');
   const header = rows[0].map((h) => String(h).trim().toLowerCase());
@@ -5564,7 +6392,7 @@ function csvToTransactions(text) {
     const get = (name) => { const j = idx(name); return j >= 0 && j < r.length ? r[j].trim() : ''; };
     const tx = sanitizeTx({
       id: get('id') || undefined, type: get('type').toLowerCase(), category: get('category'),
-      amount: parseCsvAmount(get('amount')), note: get('note'), party: get('party'),
+      amount: parseImportAmount(get('amount')), note: get('note'), party: get('party'),
       accountType: get('accounttype') || get('account_type') || get('paymentmethod') || get('payment_method'),
       accountName: get('accountname') || get('account_name') || get('bankname') || get('bank_name'),
       account: get('account'),
@@ -5576,6 +6404,17 @@ function csvToTransactions(text) {
   }
   return out;
 }
+function csvToTransactions(text, options = {}) {
+  const helper = typeof window !== 'undefined' ? window.MyWalletXlsxImport : null;
+  if (!helper || typeof helper.delimitedToRawTransactions !== 'function') {
+    const txs = legacyCsvToTransactions(text);
+    return options.withReport ? { txs, invalid: [] } : txs;
+  }
+  const entries = helper.delimitedToRawTransactions(text);
+  const result = importEntriesToTransactions(entries);
+  return options.withReport ? result : result.txs;
+}
+
 let xlsxLibraryPromise = null;
 function loadXlsxLibrary() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -5669,12 +6508,7 @@ function importDateKey(value) {
   return date ? toDateKey(new Date(date)) : null;
 }
 
-async function xlsxBufferToTransactions(buffer, filename) {
-  const helper = window.MyWalletXlsxImport;
-  if (!helper) throw new Error('Modul impor XLSX belum tersedia.');
-  const XLSX = await loadXlsxLibrary();
-  const workbook = helper.readWorkbook(buffer, XLSX);
-  const entries = helper.workbookToRawTransactions(workbook, XLSX);
+function importEntriesToTransactions(entries) {
   const txs = [];
   const invalid = [];
   for (const entry of entries) {
@@ -5702,15 +6536,26 @@ async function xlsxBufferToTransactions(buffer, filename) {
       status: raw.status || null,
       dueDate: importDateKey(raw.dueDate),
       createdAt: importDateValue(raw.createdAt),
-      settledAt: importDateValue(raw.settledAt)
+      settledAt: importDateValue(raw.settledAt),
+      updatedAt: importDateValue(raw.updatedAt)
     });
     if (!tx) invalid.push({ rowNumber: entry.rowNumber, message: 'data transaksi tidak valid' });
     else txs.push(tx);
   }
-  return { txs: normalizeImported(txs), invalid, filename: String(filename || '') };
+  return { txs: normalizeImported(txs), invalid };
 }
 
-function parseImportText(text, filename) {
+async function xlsxBufferToTransactions(buffer, filename) {
+  const helper = window.MyWalletXlsxImport;
+  if (!helper) throw new Error('Modul impor XLSX belum tersedia.');
+  const XLSX = await loadXlsxLibrary();
+  const workbook = helper.readWorkbook(buffer, XLSX);
+  const entries = helper.workbookToRawTransactions(workbook, XLSX);
+  const result = importEntriesToTransactions(entries);
+  return { ...result, filename: String(filename || '') };
+}
+
+function parseImportText(text, filename, options = {}) {
   const name = String(filename || '').toLowerCase();
   const trimmed = String(text || '').trim();
   if (!trimmed) throw new Error('Berkas kosong.');
@@ -5724,9 +6569,9 @@ function parseImportText(text, filename) {
     }
     if (parsed.app && parsed.app !== 'MyWallet' && parsed.app !== 'RapiUang') throw new Error('Berkas JSON bukan cadangan MyWallet.');
     const txs = normalizeImported(parsed.transactions);
-    return txs;
+    return options.withReport ? { txs, invalid: [] } : txs;
   }
-  return csvToTransactions(trimmed);
+  return csvToTransactions(trimmed, options);
 }
 function applyImport(txs) {
   const existingIndex = new Map(state.transactions.map((t, i) => [t.id, i]));
@@ -5769,7 +6614,9 @@ async function handleImportFile(file) {
     } else {
       setImportStatus(`Membaca ${file.name}…`, 'loading');
       const text = await file.text();
-      txs = parseImportText(text, file.name);
+      const result = parseImportText(text, file.name, { withReport: true });
+      txs = Array.isArray(result) ? result : result.txs;
+      invalid = Array.isArray(result) ? [] : result.invalid;
     }
   } catch (err) {
     const message = err.message || 'Berkas tidak dapat diimpor.';
@@ -5807,18 +6654,36 @@ function handleProviderChange(newProvider) {
   // AI Input Local tidak punya tombol simpan, jadi pilihan "local" langsung diaktifkan.
   // Provider lain baru menggantikan konfigurasi tersimpan setelah tombol "Simpan Pengaturan AI" ditekan.
   if (newProvider === 'local') {
+    const wasConfigured = assistantConfigured();
     state.settings.ai = normalizeSettings({ ...state.settings, ai: aiDraft }).ai;
+    if (wasConfigured !== assistantConfigured()) {
+      state.aiAssistant.messages = [];
+      state.aiAssistant.pending = null;
+      state.aiAssistant.editing = false;
+      state.aiAssistant.editDraft = null;
+      ensureAssistantMessages();
+    }
     persist();
+    renderAssistant();
   }
   renderAiFields();
 }
 function saveAISettings() {
+  const wasConfigured = assistantConfigured();
   const ai = readAiFormIntoDraft();
   state.settings.ai = normalizeSettings({ ...state.settings, ai }).ai;
   aiDraft = cloneAi(state.settings.ai);
   aiTestResult = null;
+  if (wasConfigured !== assistantConfigured()) {
+    state.aiAssistant.messages = [];
+    state.aiAssistant.pending = null;
+    state.aiAssistant.editing = false;
+    state.aiAssistant.editDraft = null;
+    ensureAssistantMessages();
+  }
   persist();
   renderAiFields();
+  renderAssistant();
   const active = effectiveProvider();
   showToast(active === 'local' && state.settings.ai.provider !== 'local'
     ? 'Pengaturan disimpan, tetapi kredensial AI belum lengkap — AI Input Local tetap dipakai.'
@@ -5834,7 +6699,7 @@ async function testAIConnectionFromForm() {
     const res = await testAIConnection(ai);
     aiTestResult = { ok: true, message: res.message };
   } catch (err) {
-    aiTestResult = { ok: false, message: 'Tes koneksi gagal: ' + friendlyAiError(err) };
+    aiTestResult = { ok: false, message: 'Tes koneksi gagal: ' + friendlyAiError(err, ai) };
   }
   renderAiTestResult();
   const btn2 = document.querySelector('[data-action="ai-test"]');
@@ -5990,6 +6855,19 @@ function handleAction(action, el) {
     case 'report-current': state.report.monthKey = monthKeyOf(new Date()); render(); break;
     case 'report-kind': state.report.kind = el.dataset.kind === 'income' ? 'income' : 'expense'; render(); break;
     case 'account-filter': goToHistory({ account: el.dataset.account || 'all' }); break;
+    case 'ai-assistant-toggle':
+      if (state.aiAssistant.open) closeAssistant(); else openAssistant();
+      break;
+    case 'ai-assistant-close': closeAssistant(); break;
+    case 'ai-assistant-settings': closeAssistant(); navigate('settings'); break;
+    case 'ai-assistant-mic': startAssistantVoice(); break;
+    case 'ai-assistant-confirm': commitAssistantPreview(); break;
+    case 'ai-assistant-cancel': cancelAssistantPreview(); break;
+    case 'ai-assistant-edit-preview': startAssistantEdit(); break;
+    case 'ai-assistant-save-edit': saveAssistantEdit(); break;
+    case 'ai-assistant-cancel-edit': cancelAssistantEdit(); break;
+    case 'ai-assistant-quick': sendAssistantMessage(el.dataset.text || ''); break;
+    case 'ai-assistant-clear': clearAssistantConversation(); break;
     case 'ai-toggle-key': {
       const input = document.getElementById('ai-apikey');
       if (!input) break;
@@ -6003,6 +6881,7 @@ function handleAction(action, el) {
     case 'ai-test': testAIConnectionFromForm(); break;
     case 'export-json': exportJSON(); break;
     case 'export-csv': exportCSV(); break;
+    case 'export-xlsx': exportXLSX(); break;
     case 'import-trigger': { const inp = document.getElementById('import-file'); if (inp) inp.click(); break; }
     case 'load-sample': loadSampleData(false); break;
     case 'clear-data': clearAllData(); break;
@@ -6070,6 +6949,13 @@ function handleAction(action, el) {
 }
 
 function bindEvents() {
+  document.addEventListener('pointerdown', beginAssistantDrag);
+  document.addEventListener('pointermove', moveAssistantDrag, { passive: false });
+  document.addEventListener('pointerup', endAssistantDrag);
+  document.addEventListener('pointercancel', endAssistantDrag);
+  window.addEventListener('resize', () => { if (state.aiAssistant.position) applyAssistantPosition(); }, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (state.aiAssistant.position) applyAssistantPosition(); });
+
   document.addEventListener('dragover', (e) => {
     const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
     const zone = target && target.closest ? target.closest('#import-dropzone') : null;
@@ -6119,6 +7005,11 @@ function bindEvents() {
       }
       return;
     }
+    if (target.closest('.ai-assistant-bubble') && Date.now() < assistantSuppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const el = target.closest('[data-action]');
     if (!el) return;
     if (el.disabled) return;
@@ -6126,16 +7017,29 @@ function bindEvents() {
   });
 
   document.addEventListener('submit', (e) => {
-    if (e.target && e.target.id === 'onboarding-form') { e.preventDefault(); submitOnboarding(); }
+    if (e.target && e.target.id === 'onboarding-form') { e.preventDefault(); submitOnboarding(); return; }
+    if (e.target && e.target.id === 'ai-assistant-form') { e.preventDefault(); sendAssistantMessage(); }
   });
 
   document.addEventListener('input', (e) => {
     const t = e.target;
+    if (t && t.dataset && t.dataset.aiEdit && t.tagName !== 'SELECT') {
+      updateAssistantEdit(t.dataset.aiEdit, t.value);
+      return;
+    }
     if (!t || !t.id) return;
     if (t.id === 'onboarding-name') {
       const error = document.getElementById('onboarding-error');
       if (error) error.hidden = true;
       t.removeAttribute('aria-invalid');
+      return;
+    }
+    if (t.id === 'ai-assistant-input') {
+      state.aiAssistant.input = String(t.value || '').slice(0, 1000);
+      state.aiAssistant.error = '';
+      const error = document.querySelector('.ai-assistant-error');
+      if (error) error.remove();
+      syncAssistantSend();
       return;
     }
     if (t.id === 'smart-text') {
@@ -6183,6 +7087,10 @@ function bindEvents() {
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (!t) return;
+    if (t.dataset && t.dataset.aiEdit) {
+      updateAssistantEdit(t.dataset.aiEdit, t.value);
+      return;
+    }
     if (t.id === 'set-name') {
       const name = clampText(t.value, 30);
       if (!name) {
@@ -6222,13 +7130,24 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Tab' && trapModalTab(e)) return;
+    if (e.key === 'Tab' && trapAssistantTab(e)) return;
     if (e.key === 'Escape') {
       const bd = document.querySelector('#modal-root .modal-backdrop');
       if (bd) { e.preventDefault(); closeModal(); }
+      else if (state.aiAssistant.open) { e.preventDefault(); closeAssistant(); }
       return;
     }
     const t = e.target;
     if (!t) return;
+    if (t.classList && t.classList.contains('ai-assistant-bubble') && nudgeAssistantBubble(e.key)) {
+      e.preventDefault();
+      return;
+    }
+    if (t.id === 'ai-assistant-input' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendAssistantMessage();
+      return;
+    }
     if (t.id === 'smart-text' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       submitSmart();
@@ -6305,7 +7224,7 @@ function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const doRegister = () => {
-    navigator.serviceWorker.register('./service-worker.js?v=20261227-28', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./service-worker.js?v=20261227-31', { updateViaCache: 'none' })
       .then(registration => registration.update())
       .catch((err) => console.warn('Service worker gagal didaftarkan:', err));
   };
